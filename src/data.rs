@@ -28,6 +28,7 @@ pub const PACKAGES: &[Entry] = &[
     e("Xiaomi", "com.mitv.gallery", Safe),
     e("Xiaomi", "com.xiaomi.mitv.mediaexplorer", Safe),
     e("Xiaomi", "com.xiaomo.tv.milegal", Safe),
+    e("Xiaomi", "com.xiaomi.mitv.smartshare", Optional),
     e("Analytics", "com.miui.tv.analytics", Safe),
     e("Analytics", "com.xiaomi.statistic", Safe),
     e("Google", "com.google.android.feedback", Safe),
@@ -102,6 +103,7 @@ pub fn display_name(pkg: &str) -> &str {
         "com.iqiyi.i18n.tv" => "iQIYI",
         "com.turkcell.ott" => "TV+ (Turkcell)",
         "com.digiturk.iq.mobil" => "Digiturk İQ",
+        "com.xiaomi.mitv.smartshare" => "Mi SmartShare (Miracast)",
         other => other,
     }
 }
