@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mi Box Debloater — Fast Rust Tool for Windows, Linux &amp; macOS</title>
-<meta name="description" content="Remove Mi TV+, Mi Music, analytics services and other preinstalled apps from your Xiaomi Mi Box. Rewritten in Rust for Windows, Linux, and macOS. Backup and restore included.">
+<title>Mi Box Debloater — Clean Up Your Xiaomi Mi Box</title>
+<meta name="description" content="Remove Mi TV+, Mi Music, analytics services and other preinstalled apps from your Xiaomi Mi Box on Windows, Linux, and macOS. Automatic backup and restore included.">
 <meta name="theme-color" content="#F6F6F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090B" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Mi Box Debloater">
-<meta property="og:description" content="Get the junk off your Mi Box. Rewritten in Rust for Windows, Linux, and macOS with automatic backup before every change.">
+<meta property="og:description" content="Get the junk off your Mi Box on Windows, Linux, and macOS, with automatic backup before every change.">
 <meta property="og:url" content="https://github.com/bxiefr/Mi-Box-Debloater">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='5' width='28' height='18' rx='4' fill='%230E0F12'/%3E%3Crect x='7' y='10' width='7' height='4.5' rx='1.4' fill='%23FF5C1A'/%3E%3Crect x='16' y='10' width='9' height='4.5' rx='1.4' fill='%23FFFFFF' opacity='.28'/%3E%3Cpath d='M11 27.5h10' stroke='%230E0F12' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -162,12 +162,14 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   text-decoration:none;white-space:nowrap;
 }
 .brand__tag{
-  font-family:var(--mono);font-size:11px;font-weight:500;
-  padding:2px 7px;border-radius:999px;
+  display:inline-flex;align-items:center;gap:4px;
+  font-family:var(--mono);font-size:10.5px;font-weight:600;
+  padding:2px 7px 2px 5px;border-radius:999px;
   background:var(--accent-soft);color:var(--accent-text);
   border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);
-  letter-spacing:.01em;
+  letter-spacing:.03em;
 }
+.brand__tag svg{width:13px;height:13px;flex:none}
 .nav__links{display:none;gap:24px;margin-left:20px}
 .nav__links a{
   text-decoration:none;color:var(--ink-2);
@@ -547,6 +549,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   border-color:color-mix(in srgb,var(--accent) 25%,transparent);
   font-weight:600;
 }
+.pill-mono--new svg{width:14px;height:14px;flex:none}
 .os-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:10px}
 .os-pill{
   display:inline-flex;align-items:center;gap:5px;
@@ -642,7 +645,6 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 .shot-card__scroll{background:#0C0C0C;overflow-x:auto}
 .shot-card__scroll a{display:block}
 .shot-card__scroll img{display:block;width:100%;min-width:780px;height:auto}
-.shot-cap{margin:12px 0 0;font-size:13.5px;color:var(--ink-2);max-width:74ch}
 
 /* Safety Architecture */
 .safe-grid{
@@ -835,7 +837,30 @@ code,kbd{font-family:var(--mono);font-size:.86em}
         <path d="M11 27.5h10" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
       </svg>
       <span>Mi Box Debloater</span>
-      <span class="brand__tag">RUST</span>
+      <span class="brand__tag">
+        <svg viewBox="0 0 106 106" width="13" height="13" aria-hidden="true">
+          <defs>
+            <mask id="rm-nav" maskUnits="userSpaceOnUse" x="0" y="0" width="106" height="106">
+              <g transform="translate(53 53)">
+                <circle r="48" fill="none" stroke="#fff" stroke-width="7.2" stroke-dasharray="4.4 5.0248" stroke-dashoffset="2.2"/>
+                <circle r="45.5" fill="#fff"/>
+                <circle r="34.5" fill="#000"/>
+                <circle cy="-40" r="3" fill="#000"/>
+                <circle cy="-40" r="3" fill="#000" transform="rotate(72)"/>
+                <circle cy="-40" r="3" fill="#000" transform="rotate(144)"/>
+                <circle cy="-40" r="3" fill="#000" transform="rotate(216)"/>
+                <circle cy="-40" r="3" fill="#000" transform="rotate(288)"/>
+                <g transform="translate(0 .5) scale(.95)">
+                  <path fill="#fff" d="M-25 -20H7.5C19.5 -20 25 -14.5 25 -6C25 .5 20.5 5 13 6.5C17 7.8 19.5 10.5 21 13.5C22 15.2 23.5 15 24 13L24.5 9.5H29V14C29 18.5 25 20.5 18 20.5H11C8.5 16 6.5 10.5 3.5 8H-7V12H.5V20H-25V12H-18V-11H-25Z"/>
+                  <path fill="#000" d="M-6.5 -11H6.5C11.5 -11 14 -8.8 14 -5.8C14 -2.8 11.5 -1 6.5 -1H-6.5Z"/>
+                </g>
+              </g>
+            </mask>
+          </defs>
+          <rect width="106" height="106" fill="currentColor" mask="url(#rm-nav)"/>
+        </svg>
+        RUST
+      </span>
     </a>
 
     <nav class="nav__links" aria-label="Sections">
@@ -868,7 +893,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
     <div class="container hero__center">
       <div class="status-pill">
         <span class="status-dot" aria-hidden="true"></span>
-        <strong data-i18n="pill_rust">Rewritten in Rust</strong>
+        <strong data-i18n="pill_status">Open source</strong>
         <span class="status-sep">·</span>
         <span>Windows · Linux · macOS</span>
         <span class="status-sep" data-version-sep hidden>·</span>
@@ -876,7 +901,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
       </div>
 
       <h1 data-i18n="h1">Get the junk off your Mi Box.</h1>
-      <p class="hero__sub" data-i18n="sub">Remove Mi TV+, Mi Music, analytics services and other preinstalled apps in minutes. Now a fast native Rust binary for Windows, Linux, and macOS — with automatic backup before every change.</p>
+      <p class="hero__sub" data-i18n="sub">Remove Mi TV+, Mi Music, analytics services and other preinstalled apps in minutes. A fast, lightweight app for Windows, Linux, and macOS — with automatic backup before every change.</p>
 
       <div class="dl-dock">
         <div class="os-seg" role="group" aria-label="Operating system">
@@ -906,7 +931,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
           </a>
         </div>
 
-        <p class="hero__fine" data-i18n="fine">Free &amp; open source · MIT license · Single native binary</p>
+        <p class="hero__fine" data-i18n="fine">MIT license · Single native binary · No Python needed</p>
       </div>
 
       <div class="stage-card" role="group" aria-labelledby="demo-label">
@@ -936,9 +961,9 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 
       <div class="spec-strip">
         <div class="spec-item">
-          <div class="spec-label" data-i18n="sp1_l">Runtime</div>
-          <div class="spec-val" data-i18n="sp1_v">Pure Rust</div>
-          <div class="spec-desc" data-i18n="sp1_d">Zero Python needed</div>
+          <div class="spec-label" data-i18n="sp1_l">Setup</div>
+          <div class="spec-val" data-i18n="sp1_v">Standalone</div>
+          <div class="spec-desc" data-i18n="sp1_d">No Python needed</div>
         </div>
         <div class="spec-item">
           <div class="spec-label" data-i18n="sp2_l">Platforms</div>
@@ -986,20 +1011,63 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   <section class="section" id="features">
     <div class="container">
       <div class="eyebrow" data-i18n="feat_eye">Architecture</div>
-      <h2 data-i18n="feat_h">Careful by design, now in Rust</h2>
-      <p class="lead" data-i18n="feat_lead">Rebuilt from Python into a clean, single native binary with predictable behavior across desktop platforms.</p>
+      <h2 data-i18n="feat_h">Careful by design</h2>
+      <p class="lead" data-i18n="feat_lead">Built to be fast, lightweight, and predictable across desktop platforms.</p>
 
       <div class="bento">
         <article class="card card--wide">
           <div class="card__icon card__icon--accent">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <svg viewBox="0 0 106 106" width="22" height="22" aria-hidden="true">
+              <defs>
+                <mask id="rm-card" maskUnits="userSpaceOnUse" x="0" y="0" width="106" height="106">
+                  <g transform="translate(53 53)">
+                    <circle r="48" fill="none" stroke="#fff" stroke-width="7.2" stroke-dasharray="4.4 5.0248" stroke-dashoffset="2.2"/>
+                    <circle r="45.5" fill="#fff"/>
+                    <circle r="34.5" fill="#000"/>
+                    <circle cy="-40" r="3" fill="#000"/>
+                    <circle cy="-40" r="3" fill="#000" transform="rotate(72)"/>
+                    <circle cy="-40" r="3" fill="#000" transform="rotate(144)"/>
+                    <circle cy="-40" r="3" fill="#000" transform="rotate(216)"/>
+                    <circle cy="-40" r="3" fill="#000" transform="rotate(288)"/>
+                    <g transform="translate(0 .5) scale(.95)">
+                      <path fill="#fff" d="M-25 -20H7.5C19.5 -20 25 -14.5 25 -6C25 .5 20.5 5 13 6.5C17 7.8 19.5 10.5 21 13.5C22 15.2 23.5 15 24 13L24.5 9.5H29V14C29 18.5 25 20.5 18 20.5H11C8.5 16 6.5 10.5 3.5 8H-7V12H.5V20H-25V12H-18V-11H-25Z"/>
+                      <path fill="#000" d="M-6.5 -11H6.5C11.5 -11 14 -8.8 14 -5.8C14 -2.8 11.5 -1 6.5 -1H-6.5Z"/>
+                    </g>
+                  </g>
+                </mask>
+              </defs>
+              <rect width="106" height="106" fill="currentColor" mask="url(#rm-card)"/>
+            </svg>
           </div>
-          <h3 data-i18n="f0_t">Migrated from Python to Rust</h3>
-          <p data-i18n="f0_d">No Python interpreter, no virtual environments, and no PyInstaller bundle overhead. It compiles to a crisp native binary with strong safety guarantees and instant startup.</p>
+          <h3 data-i18n="f0_t">Built with Rust</h3>
+          <p data-i18n="f0_d">No Python interpreter, no virtual environments, and no PyInstaller bundle overhead. It compiles into a single fast binary with instant startup and predictable behavior.</p>
           <div class="migrate-row">
             <span class="pill-mono pill-mono--old">Python + PyInstaller</span>
             <span style="color:var(--ink-3);font-family:var(--mono)" aria-hidden="true">→</span>
-            <span class="pill-mono pill-mono--new">Native Rust Binary</span>
+            <span class="pill-mono pill-mono--new">
+              <svg viewBox="0 0 106 106" width="14" height="14" aria-hidden="true">
+                <defs>
+                  <mask id="rm-pill" maskUnits="userSpaceOnUse" x="0" y="0" width="106" height="106">
+                    <g transform="translate(53 53)">
+                      <circle r="48" fill="none" stroke="#fff" stroke-width="7.2" stroke-dasharray="4.4 5.0248" stroke-dashoffset="2.2"/>
+                      <circle r="45.5" fill="#fff"/>
+                      <circle r="34.5" fill="#000"/>
+                      <circle cy="-40" r="3" fill="#000"/>
+                      <circle cy="-40" r="3" fill="#000" transform="rotate(72)"/>
+                      <circle cy="-40" r="3" fill="#000" transform="rotate(144)"/>
+                      <circle cy="-40" r="3" fill="#000" transform="rotate(216)"/>
+                      <circle cy="-40" r="3" fill="#000" transform="rotate(288)"/>
+                      <g transform="translate(0 .5) scale(.95)">
+                        <path fill="#fff" d="M-25 -20H7.5C19.5 -20 25 -14.5 25 -6C25 .5 20.5 5 13 6.5C17 7.8 19.5 10.5 21 13.5C22 15.2 23.5 15 24 13L24.5 9.5H29V14C29 18.5 25 20.5 18 20.5H11C8.5 16 6.5 10.5 3.5 8H-7V12H.5V20H-25V12H-18V-11H-25Z"/>
+                        <path fill="#000" d="M-6.5 -11H6.5C11.5 -11 14 -8.8 14 -5.8C14 -2.8 11.5 -1 6.5 -1H-6.5Z"/>
+                      </g>
+                    </g>
+                  </mask>
+                </defs>
+                <rect width="106" height="106" fill="currentColor" mask="url(#rm-pill)"/>
+              </svg>
+              Rust
+            </span>
             <span class="pill-mono">cargo build --release</span>
           </div>
         </article>
@@ -1118,16 +1186,15 @@ code,kbd{font-family:var(--mono);font-size:.86em}
       <div class="shotblock">
         <div class="shot-card">
           <div class="shot-card__bar">
-            <span data-i18n="shot_h">A real run on a Mi Box</span>
+            <span id="shot-title" data-i18n="shot_h">A real run on a Mi Box</span>
             <span>docs/screenshot1.png</span>
           </div>
-          <div class="shot-card__scroll" tabindex="0" role="region" aria-labelledby="shot-cap">
+          <div class="shot-card__scroll" tabindex="0" role="region" aria-labelledby="shot-title">
             <a href="https://github.com/bxiefr/Mi-Box-Debloater/blob/main/docs/screenshot1.png" target="_blank" rel="noopener">
-              <img src="https://github.com/bxiefr/Mi-Box-Debloater/blob/main/docs/screenshot1.png?raw=true" width="1624" height="592" loading="lazy" decoding="async" data-i18n-alt="shot_alt" alt="Terminal output of Mi Box Debloater: optional streaming apps are asked about one by one, five are removed, a backup is saved and dexopt starts.">
+              <img src="https://github.com/bxiefr/Mi-Box-Debloater/blob/main/docs/screenshot1.png?raw=true" width="1624" height="592" loading="lazy" decoding="async" data-i18n-alt="shot_alt" alt="Terminal screenshot of Mi Box Debloater">
             </a>
           </div>
         </div>
-        <p class="shot-cap" id="shot-cap" data-i18n="shot_cap">Output from a real run, with the Turkish interface. Five optional apps were chosen one by one, removed after a final confirmation, and a backup was saved. Click the image to open it full size.</p>
       </div>
     </div>
   </section>
@@ -1175,7 +1242,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
         </table>
         <p class="empty" id="empty" hidden></p>
       </div>
-      <p class="note" data-i18n="pkg_note">Streaming apps are optional. Not everyone sees Netflix or Disney+ as bloat, so the tool asks about each one and pressing ENTER keeps it.</p>
+      <p class="note" data-i18n="pkg_note">Streaming apps and optional features like SmartShare aren't everyone's definition of bloat, so the tool asks about each one and pressing ENTER keeps it.</p>
     </div>
   </section>
 
@@ -1184,9 +1251,9 @@ code,kbd{font-family:var(--mono);font-size:.86em}
       <div class="eyebrow">FAQ</div>
       <h2 data-i18n="faq_h">Questions</h2>
       <div class="faq">
-        <details><summary data-i18n="q1">Do I need to install Python or ADB?</summary><p data-i18n="a1">No Python is needed — the tool is now a native Rust binary. Windows builds include Android platform-tools, so no PATH setup is required. On Linux and macOS, make sure adb is installed and available in your PATH if your release archive does not bundle it.</p></details>
+        <details><summary data-i18n="q1">Do I need to install Python or ADB?</summary><p data-i18n="a1">No Python is needed — it ships as a standalone executable. Windows builds include Android platform-tools, so no PATH setup is required. On Linux and macOS, make sure adb is installed and available in your PATH if your release archive does not bundle it.</p></details>
         <details><summary data-i18n="q2">Can I undo it?</summary><p data-i18n="a2">Yes. A JSON backup is saved before anything is removed. Choose Restore in the menu or run the tool with --restore. Apps you installed yourself, such as Exxen, may need a reinstall from the Play Store. A factory reset brings back the system apps.</p></details>
-        <details><summary data-i18n="q3">Windows SmartScreen or macOS Gatekeeper warns me.</summary><p data-i18n="a3">The release binary is compiled from Rust and isn't code-signed, which can trigger OS warnings. Builds are produced transparently by a public GitHub Actions workflow directly from the source, and you can also compile it yourself with cargo build --release.</p></details>
+        <details><summary data-i18n="q3">Windows SmartScreen or macOS Gatekeeper warns me.</summary><p data-i18n="a3">The release binary isn't code-signed, which can trigger OS warnings. Builds are produced transparently by a public GitHub Actions workflow directly from the source, and you can also compile it yourself with cargo build --release.</p></details>
         <details><summary data-i18n="q4">It can't connect to my Mi Box.</summary><p data-i18n="a4">Check that your computer and the Mi Box are on the same network, Network debugging is enabled, and you accepted the authorization prompt on the TV. ADB's real error is shown on screen and saved to mibox_debloater.log.</p></details>
         <details><summary data-i18n="q5">Does it work on other Android TV devices?</summary><p data-i18n="a5">It is made for the Mi Box series. Other devices may work, though package names differ. Export the package list, review it, and run with --dry-run first.</p></details>
         <details><summary data-i18n="q6">Why is dexopt optional?</summary><p data-i18n="a6">It compiles every app and can take 10 to 30 minutes on a Mi Box. Most of the speed-up comes from removing bloat and shortening animations.</p></details>
@@ -1242,6 +1309,7 @@ const PKGS = [
   ["xiaomi", "com.mitv.tvhome.michannel", "Mi channel", "Mi kanal"],
   ["xiaomi", "com.xiaomi.mibox.gamecenter", "Game center", "Oyun merkezi"],
   ["xiaomi", "com.xiaomi.tv.recommend", "Recommendation service", "Öneri servisi"],
+  ["xiaomi", "com.xiaomi.mitv.smartshare", "Mi SmartShare (Miracast)", "Mi SmartShare (Miracast)", true],
   ["analytics", "com.miui.tv.analytics", "Analytics service", "Analitik servisi"],
   ["analytics", "com.xiaomi.statistic", "Statistics service", "İstatistik servisi"],
   ["google", "com.google.android.feedback", "Feedback service", "Geri bildirim servisi"],
@@ -1290,7 +1358,7 @@ const TILES = [
 ];
 
 const TERM = {
-  en: `<span class="w">Mi Box Debloater v<span data-version-plain>1.0.0</span></span> <span class="o">[Rust]</span>
+  en: `<span class="w">Mi Box Debloater v<span data-version-plain>1.0.2</span></span>
 <span class="c">=== MI BOX DEBLOATER &amp; OPTIMIZER ===</span>
 Connecting to device (192.168.1.45:5555)... <span class="g">[OK]</span>
 <span class="g">Connection successful!</span>
@@ -1312,7 +1380,7 @@ Connecting to device (192.168.1.45:5555)... <span class="g">[OK]</span>
 <span style="color:#C4B5FD">Backup saved: mibox_backup_192.168.1.45_5555_20261115_132705.json</span>
 
 <span class="w g">PROCESS COMPLETED!</span>`,
-  tr: `<span class="w">Mi Box Debloater v<span data-version-plain>1.0.0</span></span> <span class="o">[Rust]</span>
+  tr: `<span class="w">Mi Box Debloater v<span data-version-plain>1.0.2</span></span>
 <span class="c">=== MI BOX DEBLOATER &amp; OPTİMİZER ===</span>
 Cihaza bağlanılıyor (192.168.1.45:5555)... <span class="g">[OK]</span>
 <span class="g">Bağlantı başarılı!</span>
@@ -1341,14 +1409,14 @@ const T = {
     skip: "Skip to content",
     nav_how: "How it works", nav_features: "Features", nav_packages: "Packages", nav_faq: "FAQ",
     star: "Star", star_gh: "Star on GitHub",
-    pill_rust: "Rewritten in Rust",
+    pill_status: "Open source",
     h1: "Get the junk off your Mi Box.",
-    sub: "Remove Mi TV+, Mi Music, analytics services and other preinstalled apps in minutes. Now a fast native Rust binary for Windows, Linux, and macOS — with automatic backup before every change.",
+    sub: "Remove Mi TV+, Mi Music, analytics services and other preinstalled apps in minutes. A fast, lightweight app for Windows, Linux, and macOS — with automatic backup before every change.",
     dl_windows: "Download for Windows",
     dl_macos: "Download for macOS",
     dl_linux: "Download for Linux",
     source: "View the source",
-    fine: "Free & open source · MIT license · Single native binary",
+    fine: "MIT license · Single native binary · No Python needed",
     demo_label: "Try it on a Mi Box home screen",
     tv_home: "Home", tv_apps: "{n} apps",
     tv_before: "{n} preinstalled apps you didn't ask for",
@@ -1358,7 +1426,7 @@ const T = {
     hint_before: "Click to preview cleaning the home screen.",
     hint_after: "Click Undo to restore them from backup.",
     tile_settings: "Settings", tile_gallery: "Gallery",
-    sp1_l: "Runtime", sp1_v: "Pure Rust", sp1_d: "Zero Python needed",
+    sp1_l: "Setup", sp1_v: "Standalone", sp1_d: "No Python needed",
     sp2_l: "Platforms", sp2_d: "Native cross-platform",
     sp3_l: "Safety", sp3_v: "JSON Backup", sp3_d: "Saved before removal",
     sp4_l: "License", sp4_d: "Public GitHub builds",
@@ -1371,10 +1439,10 @@ const T = {
     s3_h: "Review the list and confirm",
     s3_p: "Inspect every package before anything changes. Confirm, and the tool removes them, saves a JSON backup, and shortens the interface animations.",
     feat_eye: "Architecture",
-    feat_h: "Careful by design, now in Rust",
-    feat_lead: "Rebuilt from Python into a clean, single native binary with predictable behavior across desktop platforms.",
-    f0_t: "Migrated from Python to Rust",
-    f0_d: "No Python interpreter, no virtual environments, and no PyInstaller bundle overhead. It compiles to a crisp native binary with strong safety guarantees and instant startup.",
+    feat_h: "Careful by design",
+    feat_lead: "Built to be fast, lightweight, and predictable across desktop platforms.",
+    f0_t: "Built with Rust",
+    f0_d: "No Python interpreter, no virtual environments, and no PyInstaller bundle overhead. It compiles into a single fast binary with instant startup and predictable behavior.",
     fc_t: "Cross-platform",
     fc_d: "Built to run natively on Windows, Linux, and macOS with one consistent CLI experience.",
     f1_t: "Backup and restore", f1_d: "A JSON backup is saved before anything is removed. One menu choice brings every package back.",
@@ -1394,8 +1462,7 @@ const T = {
     cli_note_unix: "Tip: run chmod +x on the downloaded binary before first launch. Filename matches the release archive.",
     copy: "Copy", copied: "Copied",
     shot_h: "A real run on a Mi Box",
-    shot_cap: "Output from a real run, with the Turkish interface. Five optional apps were chosen one by one, removed after a final confirmation, and a backup was saved. Click the image to open it full size.",
-    shot_alt: "Terminal output of Mi Box Debloater: optional streaming apps are asked about one by one, five are removed, a backup is saved and dexopt starts.",
+    shot_alt: "Terminal screenshot of Mi Box Debloater",
     safe_eye: "Protection",
     safe_h: "What it never touches",
     safe_c1_h: "Protected system core",
@@ -1410,14 +1477,14 @@ const T = {
     opt_tag: "asked first",
     showing: "Showing {a} of {b} packages",
     empty: "No package matches. Clear the search to see all {n}.",
-    pkg_note: "Streaming apps are optional. Not everyone sees Netflix or Disney+ as bloat, so the tool asks about each one and pressing ENTER keeps it.",
+    pkg_note: "Streaming apps and optional features like SmartShare aren't everyone's definition of bloat, so the tool asks about each one and pressing ENTER keeps it.",
     faq_h: "Questions",
     q1: "Do I need to install Python or ADB?",
-    a1: "No Python is needed — the tool is now a native Rust binary. Windows builds include Android platform-tools, so no PATH setup is required. On Linux and macOS, make sure adb is installed and available in your PATH if your release archive does not bundle it.",
+    a1: "No Python is needed — it ships as a standalone executable. Windows builds include Android platform-tools, so no PATH setup is required. On Linux and macOS, make sure adb is installed and available in your PATH if your release archive does not bundle it.",
     q2: "Can I undo it?",
     a2: "Yes. A JSON backup is saved before anything is removed. Choose Restore in the menu or run the tool with --restore. Apps you installed yourself, such as Exxen, may need a reinstall from the Play Store. A factory reset brings back the system apps.",
     q3: "Windows SmartScreen or macOS Gatekeeper warns me.",
-    a3: "The release binary is compiled from Rust and isn't code-signed, which can trigger OS warnings. Builds are produced transparently by a public GitHub Actions workflow directly from the source, and you can also compile it yourself with cargo build --release.",
+    a3: "The release binary isn't code-signed, which can trigger OS warnings. Builds are produced transparently by a public GitHub Actions workflow directly from the source, and you can also compile it yourself with cargo build --release.",
     q4: "It can't connect to my Mi Box.",
     a4: "Check that your computer and the Mi Box are on the same network, Network debugging is enabled, and you accepted the authorization prompt on the TV. ADB's real error is shown on screen and saved to mibox_debloater.log.",
     q5: "Does it work on other Android TV devices?",
@@ -1433,14 +1500,14 @@ const T = {
     skip: "İçeriğe geç",
     nav_how: "Nasıl çalışır", nav_features: "Özellikler", nav_packages: "Paketler", nav_faq: "SSS",
     star: "Yıldızla", star_gh: "GitHub'da yıldızla",
-    pill_rust: "Rust ile yeniden yazıldı",
+    pill_status: "Açık kaynak",
     h1: "Mi Box'ındaki gereksizleri temizle.",
-    sub: "Mi TV+, Mi Music, analitik servisleri ve diğer önceden yüklü uygulamaları dakikalar içinde kaldır. Artık Windows, Linux ve macOS için hızlı, yerel bir Rust aracı — her değişiklikten önce otomatik yedek alır.",
+    sub: "Mi TV+, Mi Music, analitik servisleri ve diğer önceden yüklü uygulamaları dakikalar içinde kaldır. Windows, Linux ve macOS için hızlı ve hafif bir araç — her değişiklikten önce otomatik yedek alır.",
     dl_windows: "Windows için indir",
     dl_macos: "macOS için indir",
     dl_linux: "Linux için indir",
     source: "Kaynak koduna bak",
-    fine: "Ücretsiz ve açık kaynak · MIT lisansı · Tek yerel binary",
+    fine: "MIT lisansı · Tek yerel binary · Python gerekmez",
     demo_label: "Bir Mi Box ana ekranında dene",
     tv_home: "Ana ekran", tv_apps: "{n} uygulama",
     tv_before: "Senin yüklemediğin {n} uygulama",
@@ -1450,7 +1517,7 @@ const T = {
     hint_before: "Ana ekran temizliğini önizlemek için tıkla.",
     hint_after: "Yedekten geri getirmek için Geri al'a tıkla.",
     tile_settings: "Ayarlar", tile_gallery: "Galeri",
-    sp1_l: "Altyapı", sp1_v: "Saf Rust", sp1_d: "Python gerekmez",
+    sp1_l: "Kurulum", sp1_v: "Tek dosya", sp1_d: "Python gerekmez",
     sp2_l: "Platformlar", sp2_d: "Yerel çoklu platform",
     sp3_l: "Güvenlik", sp3_v: "JSON Yedek", sp3_d: "Silmeden önce alınır",
     sp4_l: "Lisans", sp4_d: "Açık GitHub derlemesi",
@@ -1463,10 +1530,10 @@ const T = {
     s3_h: "Listeyi gör ve onayla",
     s3_p: "Bir şey değişmeden önce tüm paketleri kontrol et. Onayladığında araç paketleri kaldırır, JSON yedeği kaydeder ve arayüz animasyonlarını kısaltır.",
     feat_eye: "Mimari",
-    feat_h: "Temkinli tasarım, artık Rust ile",
-    feat_lead: "Python'dan tek ve hızlı bir yerel binary'ye taşındı; masaüstü platformların tamamında tutarlı şekilde çalışır.",
-    f0_t: "Python'dan Rust'a taşındı",
-    f0_d: "Python yorumlayıcısı, sanal ortam ya da PyInstaller yükü yok. Güçlü güvenlik garantileri ve anında açılış sağlayan temiz bir yerel binary olarak derlenir.",
+    feat_h: "Temkinli tasarım",
+    feat_lead: "Hızlı, hafif ve tüm masaüstü platformlarda tutarlı çalışacak şekilde tasarlandı.",
+    f0_t: "Rust ile geliştirildi",
+    f0_d: "Python yorumlayıcısı, sanal ortam ya da PyInstaller yükü yok. Tek ve hızlı bir binary olarak derlenir; anında açılır ve güvenilir çalışır.",
     fc_t: "Çoklu platform",
     fc_d: "Windows, Linux ve macOS'te tek ve tutarlı bir komut satırı deneyimiyle yerel olarak çalışır.",
     f1_t: "Yedekle ve geri yükle", f1_d: "Bir şey kaldırılmadan önce JSON yedeği kaydedilir. Tek menü seçimiyle tüm paketler geri gelir.",
@@ -1486,8 +1553,7 @@ const T = {
     cli_note_unix: "İpucu: ilk çalıştırmadan önce dosyaya chmod +x vermeyi unutma. Dosya adı release arşivine göre değişebilir.",
     copy: "Kopyala", copied: "Kopyalandı",
     shot_h: "Gerçek bir Mi Box'ta çalışması",
-    shot_cap: "Türkçe arayüzle gerçek bir çalıştırmanın çıktısı. Beş isteğe bağlı uygulama tek tek seçildi, son onaydan sonra kaldırıldı ve yedek kaydedildi. Tam boyutta açmak için görsele tıkla.",
-    shot_alt: "Mi Box Debloater terminal çıktısı: isteğe bağlı yayın uygulamaları tek tek soruluyor, beşi kaldırılıyor, yedek kaydediliyor ve dexopt başlıyor.",
+    shot_alt: "Mi Box Debloater terminal ekran görüntüsü",
     safe_eye: "Koruma",
     safe_h: "Asla dokunmadıkları",
     safe_c1_h: "Korumalı sistem çekirdeği",
@@ -1502,14 +1568,14 @@ const T = {
     opt_tag: "önce sorulur",
     showing: "{b} paketin {a} tanesi gösteriliyor",
     empty: "Eşleşen paket yok. Aramayı temizle, {n} paketin hepsini gör.",
-    pkg_note: "Yayın uygulamaları isteğe bağlıdır. Herkes Netflix'i ya da Disney+'ı bloat olarak görmez, bu yüzden araç her biri için sorar ve ENTER'a basarsan uygulama kalır.",
+    pkg_note: "Yayın uygulamaları ve SmartShare gibi isteğe bağlı özellikler herkes için gereksiz olmayabilir; araç her biri için tek tek sorar, ENTER'a basarsan yüklü kalır.",
     faq_h: "Sıkça sorulanlar",
     q1: "Python veya ADB kurmam gerekiyor mu?",
-    a1: "Python gerekmez — araç artık yerel bir Rust binary'si. Windows sürümü Android platform-tools ile birlikte gelir, PATH ayarı istemez. Linux ve macOS'te indirdiğin arşivde ADB gömülü değilse sistemde adb kurulu ve PATH'te olması gerekir.",
+    a1: "Python gerekmez — araç tek bir çalıştırılabilir dosya olarak gelir. Windows sürümü Android platform-tools ile birlikte gelir, PATH ayarı istemez. Linux ve macOS'te indirdiğin arşivde ADB gömülü değilse sistemde adb kurulu ve PATH'te olması gerekir.",
     q2: "Geri alabilir miyim?",
     a2: "Evet. Bir şey kaldırılmadan önce JSON yedeği alınır. Menüden Geri yükle'yi seç ya da aracı --restore ile çalıştır. Sonradan kendin yüklediğin uygulamaların, örneğin Exxen'in, Play Store'dan tekrar kurulması gerekebilir. Fabrika ayarlarına dönmek sistem uygulamalarını geri getirir.",
     q3: "Windows SmartScreen veya macOS Gatekeeper uyarı veriyor.",
-    a3: "Yayınlanan Rust binary dosyası kod imzalı olmadığı için işletim sistemi uyarı gösterebilir. Sürümler, depodaki kaynak kodundan herkese açık GitHub Actions workflow'u ile derlenir; istersen cargo build --release ile kendin de derleyebilirsin.",
+    a3: "Yayınlanan binary dosyası kod imzalı olmadığı için işletim sistemi uyarı gösterebilir. Sürümler, depodaki kaynak kodundan herkese açık GitHub Actions workflow'u ile derlenir; istersen cargo build --release ile kendin de derleyebilirsin.",
     q4: "Mi Box'ıma bağlanamıyor.",
     a4: "Bilgisayarın ile Mi Box'ın aynı ağda olduğunu, Ağ hata ayıklamanın açık olduğunu ve TV'deki izin isteğini onayladığını kontrol et. ADB'nin gerçek hatası ekrana yazılır ve mibox_debloater.log dosyasına kaydedilir.",
     q5: "Diğer Android TV cihazlarında çalışır mı?",
@@ -1714,7 +1780,7 @@ function renderPackages(){
 function renderTerminal(){
   $("#term").innerHTML = TERM[state.lang];
   $$("[data-version-plain]").forEach(el => {
-    el.textContent = state.version ? state.version.replace(/^v/i, "") : "1.0.0";
+    el.textContent = state.version ? state.version.replace(/^v/i, "") : "1.0.2";
   });
 }
 
@@ -1733,7 +1799,7 @@ function renderLive(){
     sep.hidden = false;
   }
   $$("[data-version-plain]").forEach(el => {
-    el.textContent = state.version ? state.version.replace(/^v/i, "") : "1.0.0";
+    el.textContent = state.version ? state.version.replace(/^v/i, "") : "1.0.2";
   });
   renderOS();
 }
