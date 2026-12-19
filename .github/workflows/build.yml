@@ -2,10 +2,9 @@ name: Build and Release Mi Box Debloater
 
 on:
   push:
-    branches:
-      - main
-    tags:
-      - 'v*'
+    branches: [master, main]
+    tags: ['v*']
+  pull_request:
   workflow_dispatch:
     inputs:
       version:
@@ -18,98 +17,170 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
-  build:
-    runs-on: windows-latest
-
+  test:
+    name: Clippy + tests
+    runs-on: ubuntu-latest
     steps:
-    - name: Checkout Repository
-      uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Resolve Version
-      id: ver
-      shell: bash
-      env:
-        INPUT_VERSION: ${{ github.event.inputs.version }}
-        INPUT_PRE: ${{ github.event.inputs.prerelease }}
-        EVENT: ${{ github.event_name }}
-        REF: ${{ github.ref }}
-        RUN_NUMBER: ${{ github.run_number }}
-      run: |
-        PRE=false
-        if [[ "$REF" == refs/tags/v* ]]; then
-          VERSION="${REF#refs/tags/v}"
-        elif [[ "$EVENT" == "workflow_dispatch" ]]; then
-          VERSION="${INPUT_VERSION#v}"
-          PRE="$INPUT_PRE"
-        else
-          VERSION="0.0.0-dev.${RUN_NUMBER}"
-          PRE=true
-        fi
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
 
-        if [[ ! "$VERSION" =~ ^[0-9A-Za-z._+-]+$ ]]; then
-          echo "Gecersiz surum / Invalid version: $VERSION"
-          exit 1
-        fi
+      - uses: Swatinem/rust-cache@v2
 
-        echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-        echo "tag_name=v$VERSION" >> "$GITHUB_OUTPUT"
-        echo "prerelease=$PRE" >> "$GITHUB_OUTPUT"
-        echo "Building version: $VERSION (prerelease=$PRE)"
+      - name: Linux build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev
 
-    - name: Inject Version Into Source
-      shell: bash
-      run: |
-        sed -i "s/^__version__ = .*/__version__ = \"${{ steps.ver.outputs.version }}\"/" main.py
-        grep -n "^__version__" main.py
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
 
-    - name: Set up Python
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.10'
+      - name: Tests
+        run: cargo test --locked
 
-    - name: Install PyInstaller
-      run: |
-        python -m pip install --upgrade pip
-        pip install pyinstaller
+  version:
+    name: Resolve version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag_name: ${{ steps.ver.outputs.tag_name }}
+      prerelease: ${{ steps.ver.outputs.prerelease }}
+    steps:
+      - name: Resolve version
+        id: ver
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          INPUT_PRE: ${{ github.event.inputs.prerelease }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          PRE=false
+          if [[ "$REF" == refs/tags/v* ]]; then
+            VERSION="${REF#refs/tags/v}"
+          elif [[ "$EVENT" == "workflow_dispatch" ]]; then
+            VERSION="${INPUT_VERSION#v}"
+            PRE="$INPUT_PRE"
+          else
+            VERSION="0.0.0-dev.${RUN_NUMBER}"
+            PRE=true
+          fi
 
-    - name: Download Platform Tools
-      shell: pwsh
-      run: |
-        Invoke-WebRequest -Uri "https://dl.google.com/android/repository/platform-tools-latest-windows.zip" -OutFile platform-tools.zip
-        Expand-Archive -Path platform-tools.zip -DestinationPath pt_extract -Force
-        New-Item -ItemType Directory -Path adb_bundle -Force | Out-Null
-        foreach ($f in "adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll") {
-          $src = Join-Path "pt_extract/platform-tools" $f
-          if (-not (Test-Path $src)) { throw "Missing $f in platform-tools" }
-          Copy-Item $src adb_bundle
-        }
-        Get-ChildItem adb_bundle
+          if [[ ! "$VERSION" =~ ^[0-9A-Za-z._+-]+$ ]]; then
+            echo "Gecersiz surum / Invalid version: $VERSION"
+            exit 1
+          fi
 
-    - name: Build Executable
-      run: |
-        pyinstaller --onefile --name "Mi-Box-Debloater" --add-data "adb_bundle/adb.exe;platform-tools" --add-data "adb_bundle/AdbWinApi.dll;platform-tools" --add-data "adb_bundle/AdbWinUsbApi.dll;platform-tools" main.py
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag_name=v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRE" >> "$GITHUB_OUTPUT"
+          echo "Building version: $VERSION (prerelease=$PRE)"
 
-    - name: Verify Executable Version
-      shell: bash
-      run: |
-        OUT="$(./dist/Mi-Box-Debloater.exe --version)"
-        echo "$OUT"
-        if [[ "$OUT" != *"v${{ steps.ver.outputs.version }}"* ]]; then
-          echo "Surum eslesmiyor / Version mismatch!"
-          exit 1
-        fi
-        mv dist/Mi-Box-Debloater.exe "dist/Mi-Box-Debloater-v${{ steps.ver.outputs.version }}.exe"
+  build:
+    name: Build (${{ matrix.name }})
+    needs: [test, version]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows-x64
+          - os: ubuntu-latest
+            name: linux-x64
+          - os: macos-latest
+            name: macos-arm64
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
 
-    - name: Upload Release Asset
-      uses: softprops/action-gh-release@v2
-      with:
-        files: dist/Mi-Box-Debloater-v${{ steps.ver.outputs.version }}.exe
-        tag_name: ${{ steps.ver.outputs.tag_name }}
-        name: Mi Box Debloater v${{ steps.ver.outputs.version }}
-        draft: false
-        prerelease: ${{ steps.ver.outputs.prerelease == 'true' }}
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Linux build dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev
+
+      - name: Inject version into Cargo.toml
+        shell: bash
+        run: |
+          perl -0pi -e 's/^version = "[^"]*"/version = "$ENV{VERSION}"/m' Cargo.toml
+          grep -n '^version' Cargo.toml
+          grep -q "^version = \"$VERSION\"" Cargo.toml
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Package (Windows, ADB included)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $name = "Mi-Box-Debloater-v$env:VERSION-${{ matrix.name }}"
+          New-Item -ItemType Directory -Path "$name/platform-tools" -Force | Out-Null
+          Copy-Item "target/release/mi-box-debloater.exe" "$name/Mi-Box-Debloater.exe"
+          Copy-Item "LICENSE" $name
+
+          Invoke-WebRequest -Uri "https://dl.google.com/android/repository/platform-tools-latest-windows.zip" -OutFile platform-tools.zip
+          Expand-Archive -Path platform-tools.zip -DestinationPath pt_extract -Force
+          foreach ($f in "adb.exe", "AdbWinApi.dll", "AdbWinUsbApi.dll") {
+            $src = Join-Path "pt_extract/platform-tools" $f
+            if (-not (Test-Path $src)) { throw "Missing $f in platform-tools" }
+            Copy-Item $src "$name/platform-tools"
+          }
+          Get-ChildItem -Recurse $name
+          Compress-Archive -Path $name -DestinationPath "$name.zip"
+          "ASSET=$name.zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Package (Linux / macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          name="Mi-Box-Debloater-v${VERSION}-${{ matrix.name }}"
+          mkdir "$name"
+          cp target/release/mi-box-debloater "$name/Mi-Box-Debloater"
+          cp LICENSE "$name/"
+          tar czf "$name.tar.gz" "$name"
+          echo "ASSET=$name.tar.gz" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ env.ASSET }}
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - run: ls -la dist
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          tag_name: ${{ needs.version.outputs.tag_name }}
+          target_commitish: ${{ github.sha }}
+          name: Mi Box Debloater v${{ needs.version.outputs.version }}
+          generate_release_notes: true
+          draft: false
+          prerelease: ${{ needs.version.outputs.prerelease == 'true' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

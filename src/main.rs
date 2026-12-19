@@ -1,0 +1,705 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+mod adb;
+mod backup;
+mod data;
+mod worker;
+
+use std::path::PathBuf;
+use std::sync::atomic::Ordering;
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use eframe::egui::{self, Color32, RichText};
+
+use adb::Adb;
+use data::{is_protected, Risk, PACKAGES};
+use worker::{DebloatJob, JobKind, Level, Msg, Reporter, Scan};
+
+const IP_FILE: &str = "mibox_debloater.ip";
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Lang {
+    Tr,
+    En,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Tab {
+    Debloat,
+    Restore,
+    Export,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Confirm {
+    Debloat,
+    Restore,
+}
+
+struct LogLine {
+    time: String,
+    level: Level,
+    text: String,
+}
+
+struct App {
+    adb: Option<Adb>,
+    lang: Lang,
+    tab: Tab,
+    ip: String,
+    serial: Option<String>,
+
+    tx: Sender<Msg>,
+    rx: Receiver<Msg>,
+    logs: Vec<LogLine>,
+    autoscroll: bool,
+
+    busy: Option<JobKind>,
+    job_started: Option<Instant>,
+    progress: Option<(usize, usize)>,
+    cancel: Arc<std::sync::atomic::AtomicBool>,
+
+    scan: Option<Scan>,
+    selected: Vec<bool>,
+
+    dry_run: bool,
+    optimize: bool,
+    anim_scale: String,
+    dexopt: bool,
+    reboot: bool,
+    show_missing: bool,
+
+    backups: Vec<PathBuf>,
+    selected_backup: Option<usize>,
+    backup_preview: Option<backup::Backup>,
+
+    confirm: Option<Confirm>,
+}
+
+impl Lang {
+    fn t<'a>(self, tr: &'a str, en: &'a str) -> &'a str {
+        match self {
+            Lang::Tr => tr,
+            Lang::En => en,
+        }
+    }
+}
+
+impl App {
+    fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        let mut style = (*cc.egui_ctx.global_style()).clone();
+        style.spacing.item_spacing = egui::vec2(8.0, 6.0);
+        style.spacing.button_padding = egui::vec2(10.0, 5.0);
+        cc.egui_ctx.set_global_style(style);
+
+        let (tx, rx) = channel();
+        let adb = adb::locate_adb().map(|(p, bundled)| Adb::with_bundled(p, bundled));
+        let mut app = Self {
+            adb,
+            lang: Lang::Tr,
+            tab: Tab::Debloat,
+            ip: std::fs::read_to_string(IP_FILE).unwrap_or_default().trim().to_string(),
+            serial: None,
+            tx,
+            rx,
+            logs: Vec::new(),
+            autoscroll: true,
+            busy: None,
+            job_started: None,
+            progress: None,
+            cancel: worker::cancel_flag(),
+            scan: None,
+            selected: vec![false; PACKAGES.len()],
+            dry_run: false,
+            optimize: true,
+            anim_scale: "0.5".into(),
+            dexopt: false,
+            reboot: true,
+            show_missing: false,
+            backups: backup::list_backups(),
+            selected_backup: None,
+            backup_preview: None,
+            confirm: None,
+        };
+        match &app.adb {
+            Some(a) => app.push_log(Level::Dim, format!("ADB: {}", a.path().display())),
+            None => app.push_log(
+                Level::Error,
+                "ADB bulunamadı! platform-tools kurup PATH'e ekleyin (ya da exe'nin yanına platform-tools klasörü koyun). / ADB not found! Install platform-tools and add it to PATH (or put a platform-tools folder next to the exe).",
+            ),
+        }
+        app
+    }
+
+    fn t<'a>(&self, tr: &'a str, en: &'a str) -> &'a str {
+        self.lang.t(tr, en)
+    }
+
+    fn push_log(&mut self, level: Level, text: impl Into<String>) {
+        let text = text.into();
+        worker::append_log_file(level, &text);
+        self.logs.push(LogLine {
+            time: chrono::Local::now().format("%H:%M:%S").to_string(),
+            level,
+            text,
+        });
+    }
+
+    fn reporter(&self, ctx: &egui::Context) -> Reporter {
+        Reporter::new(self.tx.clone(), ctx.clone())
+    }
+
+    fn begin(&mut self, job: JobKind) {
+        self.busy = Some(job);
+        self.job_started = Some(Instant::now());
+        self.progress = None;
+        self.cancel.store(false, Ordering::Relaxed);
+    }
+
+    // ------------------------------------------------------------ job starters
+
+    fn start_connect(&mut self, ctx: &egui::Context) {
+        let Some(adb) = self.adb.clone() else { return };
+        let _ = std::fs::write(IP_FILE, self.ip.trim());
+        self.serial = None;
+        self.scan = None;
+        self.begin(JobKind::Connect);
+        let ip = self.ip.clone();
+        worker::spawn(self.reporter(ctx), JobKind::Connect, move |rep| worker::connect(&adb, rep, &ip));
+    }
+
+    fn start_scan(&mut self, ctx: &egui::Context) {
+        let (Some(adb), Some(serial)) = (self.adb.clone(), self.serial.clone()) else { return };
+        self.begin(JobKind::Scan);
+        worker::spawn(self.reporter(ctx), JobKind::Scan, move |rep| worker::scan(&adb, rep, &serial));
+    }
+
+    fn start_export(&mut self, ctx: &egui::Context) {
+        let (Some(adb), Some(serial)) = (self.adb.clone(), self.serial.clone()) else { return };
+        self.begin(JobKind::Export);
+        worker::spawn(self.reporter(ctx), JobKind::Export, move |rep| worker::export(&adb, rep, &serial));
+    }
+
+    fn start_debloat(&mut self, ctx: &egui::Context) {
+        let (Some(adb), Some(serial), Some(scan)) = (self.adb.clone(), self.serial.clone(), self.scan.clone()) else {
+            return;
+        };
+        let mut packages = Vec::new();
+        for (i, e) in PACKAGES.iter().enumerate() {
+            if !self.selected[i] || !scan.installed.contains(e.pkg) {
+                continue;
+            }
+            if is_protected(e.pkg) {
+                self.push_log(Level::Warn, format!("Korumalı paket atlandı / Protected package skipped: {}", e.pkg));
+                continue;
+            }
+            packages.push(e.pkg.to_string());
+        }
+        let known_installed = PACKAGES.iter().filter(|e| scan.installed.contains(e.pkg)).count();
+        let job = DebloatJob {
+            skipped: known_installed.saturating_sub(packages.len()),
+            packages,
+            third_party: scan.third_party,
+            dry_run: self.dry_run,
+            optimize: self.optimize,
+            anim_scale: self.anim_scale.trim().to_string(),
+            dexopt: self.dexopt,
+            reboot: self.reboot,
+        };
+        self.begin(JobKind::Debloat);
+        let cancel = self.cancel.clone();
+        worker::spawn(self.reporter(ctx), JobKind::Debloat, move |rep| {
+            worker::debloat(&adb, rep, &serial, &job, &cancel)
+        });
+    }
+
+    fn start_restore(&mut self, ctx: &egui::Context) {
+        let (Some(adb), Some(serial)) = (self.adb.clone(), self.serial.clone()) else { return };
+        let Some(path) = self.selected_backup.and_then(|i| self.backups.get(i)).cloned() else { return };
+        self.begin(JobKind::Restore);
+        let cancel = self.cancel.clone();
+        worker::spawn(self.reporter(ctx), JobKind::Restore, move |rep| {
+            worker::restore(&adb, rep, &serial, &path, &cancel)
+        });
+    }
+
+    // ------------------------------------------------------------ message pump
+
+    fn pump(&mut self, ctx: &egui::Context) {
+        let mut rescan = false;
+        while let Ok(msg) = self.rx.try_recv() {
+            match msg {
+                Msg::Log(level, text) => self.logs.push(LogLine {
+                    time: chrono::Local::now().format("%H:%M:%S").to_string(),
+                    level,
+                    text,
+                }),
+                Msg::Progress { done, total } => self.progress = Some((done, total)),
+                Msg::Connected(s) => self.serial = s,
+                Msg::Scanned(scan) => {
+                    self.selected = PACKAGES
+                        .iter()
+                        .map(|e| e.risk == Risk::Safe && scan.installed.contains(e.pkg))
+                        .collect();
+                    self.scan = Some(scan);
+                }
+                Msg::Done { job, ok } => {
+                    self.busy = None;
+                    self.job_started = None;
+                    self.progress = None;
+                    match job {
+                        JobKind::Connect if ok => rescan = true,
+                        JobKind::Debloat | JobKind::Restore if self.serial.is_some() => rescan = true,
+                        _ => {}
+                    }
+                    if matches!(job, JobKind::Debloat | JobKind::Restore) {
+                        self.backups = backup::list_backups();
+                        self.selected_backup = None;
+                        self.backup_preview = None;
+                    }
+                }
+            }
+        }
+        if rescan && self.busy.is_none() {
+            self.start_scan(ctx);
+        }
+    }
+
+    // --------------------------------------------------------------------- UI
+
+    fn ui_top(&mut self, root: &mut egui::Ui) {
+        let ctx = root.ctx().clone();
+        egui::Panel::top("top").show(root, |ui| {
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.heading("Mi Box Debloater");
+                ui.label(RichText::new(format!("v{}", env!("CARGO_PKG_VERSION"))).weak());
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let (label, next) = match self.lang {
+                        Lang::Tr => ("EN", Lang::En),
+                        Lang::En => ("TR", Lang::Tr),
+                    };
+                    if ui.button(label).clicked() {
+                        self.lang = next;
+                    }
+                });
+            });
+            ui.horizontal(|ui| {
+                let busy = self.busy.is_some();
+                let connected = self.serial.is_some();
+                ui.label(self.t("Mi Box IP:", "Mi Box IP:"));
+                let edit = ui.add_enabled(
+                    !busy && !connected,
+                    egui::TextEdit::singleline(&mut self.ip).hint_text("192.168.1.45").desired_width(170.0),
+                );
+                let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                if connected {
+                    if ui.add_enabled(!busy, egui::Button::new(self.t("Bağlantıyı kes", "Disconnect"))).clicked() {
+                        if let (Some(adb), Some(s)) = (&self.adb, &self.serial) {
+                            adb.run(None, &["disconnect", s], Duration::from_secs(10));
+                        }
+                        self.push_log(Level::Info, self.t("Bağlantı kesildi.", "Disconnected."));
+                        self.serial = None;
+                        self.scan = None;
+                    }
+                } else if (ui.add_enabled(!busy && self.adb.is_some(), egui::Button::new(self.t("Bağlan", "Connect"))).clicked()
+                    || (enter && !busy))
+                    && self.adb.is_some()
+                {
+                    self.start_connect(&ctx);
+                }
+                let (dot, text) = match (&self.serial, self.busy) {
+                    (_, Some(JobKind::Connect)) => (Color32::YELLOW, self.t("bağlanıyor...", "connecting...").to_string()),
+                    (Some(s), _) => (Color32::from_rgb(80, 200, 120), format!("{} {s}", self.t("bağlı:", "connected:"))),
+                    _ => (Color32::from_rgb(220, 80, 80), self.t("bağlı değil", "not connected").to_string()),
+                };
+                ui.label(RichText::new("●").color(dot));
+                ui.label(text);
+            });
+            ui.add_space(4.0);
+        });
+    }
+
+    fn ui_log(&mut self, root: &mut egui::Ui) {
+        let ctx = root.ctx().clone();
+        egui::Panel::bottom("log")
+            .resizable(true)
+            .default_size(230.0)
+            .min_size(90.0)
+            .show(root, |ui| {
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    ui.strong(self.t("Log", "Log"));
+                    ui.label(RichText::new(format!("({})", self.logs.len())).weak());
+                    let lbl = self.lang.t("otomatik kaydır", "auto-scroll");
+                    ui.checkbox(&mut self.autoscroll, lbl);
+                    if ui.button(self.t("Kopyala", "Copy")).clicked() {
+                        let all: Vec<String> = self.logs.iter().map(|l| format!("{} {}", l.time, l.text)).collect();
+                        ctx.copy_text(all.join("\n"));
+                    }
+                    if ui.button(self.t("Temizle", "Clear")).clicked() {
+                        self.logs.clear();
+                    }
+                    ui.label(RichText::new(format!("-> {}", data::LOG_FILE)).weak());
+                });
+                ui.separator();
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false, false])
+                    .stick_to_bottom(self.autoscroll)
+                    .show(ui, |ui| {
+                        for l in &self.logs {
+                            let color = match l.level {
+                                Level::Info => ui.visuals().text_color(),
+                                Level::Ok => Color32::from_rgb(90, 200, 120),
+                                Level::Warn => Color32::from_rgb(230, 190, 70),
+                                Level::Error => Color32::from_rgb(235, 90, 90),
+                                Level::Dim => Color32::GRAY,
+                            };
+                            ui.label(RichText::new(format!("{}  {}", l.time, l.text)).monospace().size(12.5).color(color));
+                        }
+                    });
+            });
+    }
+
+    fn ui_status_bar(&mut self, ui: &mut egui::Ui) {
+        let Some(job) = self.busy else { return };
+        ui.horizontal(|ui| {
+            ui.spinner();
+            let what = match job {
+                JobKind::Connect => self.t("Bağlanılıyor", "Connecting"),
+                JobKind::Scan => self.t("Taranıyor", "Scanning"),
+                JobKind::Debloat => self.t("Temizleniyor", "Cleaning"),
+                JobKind::Restore => self.t("Geri yükleniyor", "Restoring"),
+                JobKind::Export => self.t("Dışa aktarılıyor", "Exporting"),
+            };
+            let secs = self.job_started.map_or(0, |s| s.elapsed().as_secs());
+            ui.label(format!("{what}... {:02}:{:02}", secs / 60, secs % 60));
+            if let Some((done, total)) = self.progress {
+                let frac = if total == 0 { 1.0 } else { done as f32 / total as f32 };
+                ui.add(egui::ProgressBar::new(frac).text(format!("{done}/{total}")).desired_width(220.0));
+            }
+            if matches!(job, JobKind::Debloat | JobKind::Restore)
+                && ui.button(self.t("İptal", "Cancel")).clicked()
+            {
+                self.cancel.store(true, Ordering::Relaxed);
+            }
+        });
+        ui.separator();
+    }
+
+    fn ui_debloat(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        let connected = self.serial.is_some();
+        let idle = self.busy.is_none();
+
+        ui.horizontal_wrapped(|ui| {
+            if ui.add_enabled(connected && idle, egui::Button::new(self.t("Yeniden tara", "Rescan"))).clicked() {
+                self.start_scan(ctx);
+            }
+            ui.separator();
+            if ui.button(self.t("Güvenlileri seç", "Select safe")).clicked()
+                && let Some(scan) = &self.scan {
+                    for (i, e) in PACKAGES.iter().enumerate() {
+                        self.selected[i] = e.risk == Risk::Safe && scan.installed.contains(e.pkg);
+                    }
+                }
+            if ui.button(self.t("Hepsini seç", "Select all")).clicked()
+                && let Some(scan) = &self.scan {
+                    for (i, e) in PACKAGES.iter().enumerate() {
+                        self.selected[i] = scan.installed.contains(e.pkg);
+                    }
+                }
+            if ui.button(self.t("Hiçbiri", "None")).clicked() {
+                self.selected.iter_mut().for_each(|s| *s = false);
+            }
+            ui.separator();
+            let lbl = self.lang.t("Yüklü olmayanları da göster", "Show packages not on the device");
+            ui.checkbox(&mut self.show_missing, lbl);
+        });
+
+        ui.add_space(2.0);
+        let lang = self.lang;
+        ui.horizontal_wrapped(|ui| {
+            ui.checkbox(&mut self.dry_run, lang.t("Deneme modu (hiçbir şey silme)", "Dry-run (change nothing)"));
+            ui.checkbox(&mut self.optimize, lang.t("Animasyonları hızlandır", "Speed up animations"));
+            ui.add_enabled_ui(self.optimize, |ui| {
+                ui.add(egui::TextEdit::singleline(&mut self.anim_scale).desired_width(36.0));
+                ui.checkbox(&mut self.dexopt, lang.t("Dexopt (10-30 dk)", "Dexopt (10-30 min)"));
+            });
+            ui.checkbox(&mut self.reboot, lang.t("Sonunda yeniden başlat", "Reboot afterwards"));
+        });
+        ui.separator();
+
+        if self.scan.is_none() {
+            ui.add_space(20.0);
+            ui.vertical_centered(|ui| {
+                ui.label(RichText::new(self.t(
+                    "Paket listesi için önce cihaza bağlanın.",
+                    "Connect to the device first to see the package list.",
+                )).weak());
+            });
+            return;
+        }
+
+        let footer_h = 44.0;
+        let list_h = (ui.available_height() - footer_h).max(80.0);
+        egui::ScrollArea::vertical().max_height(list_h).auto_shrink([false, false]).show(ui, |ui| {
+            let mut cats: Vec<&str> = Vec::new();
+            for e in PACKAGES {
+                if !cats.contains(&e.category) {
+                    cats.push(e.category);
+                }
+            }
+            let mut shown_any = false;
+            for cat in cats {
+                let (found, total) = {
+                    let scan = self.scan.as_ref().expect("checked");
+                    let it = PACKAGES.iter().filter(|e| e.category == cat);
+                    (it.clone().filter(|e| scan.installed.contains(e.pkg)).count(), it.count())
+                };
+                if found == 0 && !self.show_missing {
+                    continue;
+                }
+                shown_any = true;
+                egui::CollapsingHeader::new(RichText::new(format!("{cat}  ({found}/{total})")).strong())
+                    .default_open(true)
+                    .show(ui, |ui| {
+                        for (i, e) in PACKAGES.iter().enumerate().filter(|(_, e)| e.category == cat) {
+                            let (installed, user) = {
+                                let s = self.scan.as_ref().expect("checked");
+                                (s.installed.contains(e.pkg), s.third_party.contains(e.pkg))
+                            };
+                            if !installed && !self.show_missing {
+                                continue;
+                            }
+                            ui.horizontal(|ui| {
+                                let name = data::display_name(e.pkg);
+                                ui.add_enabled(installed && idle, egui::Checkbox::new(&mut self.selected[i], name));
+                                if name != e.pkg {
+                                    ui.label(RichText::new(e.pkg).weak().small());
+                                }
+                                match e.risk {
+                                    Risk::Safe => {
+                                        ui.label(RichText::new(self.t("güvenli", "safe")).color(Color32::from_rgb(90, 200, 120)).small());
+                                    }
+                                    Risk::Optional => {
+                                        ui.label(RichText::new(self.t("isteğe bağlı", "optional")).color(Color32::from_rgb(110, 160, 240)).small());
+                                    }
+                                }
+                                if !installed {
+                                    ui.label(RichText::new(self.t("yüklü değil", "not installed")).weak().small());
+                                } else if user {
+                                    ui.label(RichText::new(self.t("sonradan yüklenmiş", "user-installed")).color(Color32::from_rgb(230, 190, 70)).small())
+                                        .on_hover_text(self.t(
+                                            "Yedekten geri gelmeyebilir; gerekirse Play Store'dan tekrar kurman gerekir.",
+                                            "Restore may not bring it back; you may need to reinstall it from the Play Store.",
+                                        ));
+                                }
+                            });
+                        }
+                    });
+            }
+            if !shown_any {
+                ui.add_space(20.0);
+                ui.vertical_centered(|ui| {
+                    ui.label(RichText::new(self.t(
+                        "Listedeki bilinen paketlerin hiçbiri bu cihazda yok; zaten temiz.",
+                        "None of the known packages are on this device; it is already clean.",
+                    )).weak());
+                });
+            }
+        });
+
+        ui.separator();
+        let n = PACKAGES
+            .iter()
+            .enumerate()
+            .filter(|(i, e)| self.selected[*i] && self.scan.as_ref().is_some_and(|s| s.installed.contains(e.pkg)))
+            .count();
+        ui.horizontal(|ui| {
+            let label = if self.dry_run {
+                format!("{} ({n})", self.t("Denemeyi başlat", "Start dry-run"))
+            } else {
+                format!("{} ({n})", self.t("Temizle", "Debloat"))
+            };
+            let btn = egui::Button::new(RichText::new(label).strong());
+            if ui.add_enabled(connected && idle && n > 0, btn).clicked() {
+                if self.dry_run {
+                    self.start_debloat(ctx);
+                } else {
+                    self.confirm = Some(Confirm::Debloat);
+                }
+            }
+            ui.label(RichText::new(self.t(
+                "Kaldırma işlemi her kullanıcı için `pm uninstall -k --user 0` ile yapılır; yedeğe yazılır.",
+                "Removal uses `pm uninstall -k --user 0`; everything is written to a backup.",
+            )).weak().small());
+        });
+    }
+
+    fn ui_restore(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        let idle = self.busy.is_none();
+        ui.horizontal(|ui| {
+            if ui.button(self.t("Yedekleri yenile", "Refresh backups")).clicked() {
+                self.backups = backup::list_backups();
+                self.selected_backup = None;
+                self.backup_preview = None;
+            }
+            ui.label(RichText::new(self.t("Çalışma klasöründeki mibox_backup_*.json dosyaları", "mibox_backup_*.json files in the working folder")).weak().small());
+        });
+        ui.separator();
+
+        if self.backups.is_empty() {
+            ui.label(RichText::new(self.t("Geri yüklenecek yedek dosyası bulunamadı.", "No backup file found to restore.")).weak());
+            return;
+        }
+
+        egui::ScrollArea::vertical().max_height(150.0).show(ui, |ui| {
+            for i in 0..self.backups.len() {
+                let name = self.backups[i].file_name().and_then(|n| n.to_str()).unwrap_or("?").to_string();
+                if ui.radio(self.selected_backup == Some(i), name).clicked() {
+                    self.selected_backup = Some(i);
+                    self.backup_preview = backup::load(&self.backups[i]).ok();
+                }
+            }
+        });
+
+        if let Some(b) = &self.backup_preview {
+            ui.separator();
+            ui.label(format!("{}: {}   {}: {}", self.t("Oluşturulma", "Created"), b.created, self.t("Cihaz", "Device"), b.serial));
+            ui.label(format!(
+                "{}: {}   ({} {})",
+                self.t("Kaldırılan paket", "Removed packages"),
+                b.removed.len(),
+                b.user_installed.len(),
+                self.t("tanesi sonradan yüklenmişti", "were user-installed")
+            ));
+            egui::CollapsingHeader::new(self.t("Paketler", "Packages")).show(ui, |ui| {
+                for p in &b.removed {
+                    ui.label(RichText::new(p).monospace().small());
+                }
+            });
+        }
+
+        ui.separator();
+        let can = self.serial.is_some() && idle && self.selected_backup.is_some();
+        if ui.add_enabled(can, egui::Button::new(RichText::new(self.t("Geri yükle", "Restore")).strong())).clicked() {
+            self.confirm = Some(Confirm::Restore);
+        }
+        if self.serial.is_none() {
+            ui.label(RichText::new(self.t("Önce cihaza bağlanın.", "Connect to the device first.")).weak());
+        }
+        let _ = ctx;
+    }
+
+    fn ui_export(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        ui.label(self.t(
+            "Cihazdaki sistem, kullanıcı ve devre dışı paketleri bir metin dosyasına yazar.",
+            "Writes the device's system, user and disabled packages to a text file.",
+        ));
+        ui.add_space(6.0);
+        let can = self.serial.is_some() && self.busy.is_none();
+        if ui.add_enabled(can, egui::Button::new(self.t("Paket listesini dışa aktar", "Export package list"))).clicked() {
+            self.start_export(ctx);
+        }
+        if self.serial.is_none() {
+            ui.label(RichText::new(self.t("Önce cihaza bağlanın.", "Connect to the device first.")).weak());
+        }
+    }
+
+    fn ui_confirm(&mut self, ctx: &egui::Context) {
+        let Some(kind) = self.confirm else { return };
+        let msg = match kind {
+            Confirm::Debloat => {
+                let n = PACKAGES
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, e)| self.selected[*i] && self.scan.as_ref().is_some_and(|s| s.installed.contains(e.pkg)))
+                    .count();
+                format!("{n} {}", self.t("paket kaldırılacak. Devam edilsin mi?", "packages will be removed. Continue?"))
+            }
+            Confirm::Restore => self.t("Seçili yedekteki paketler geri yüklenecek. Devam edilsin mi?", "Packages from the selected backup will be restored. Continue?").to_string(),
+        };
+        let mut decision = None;
+        egui::Window::new(self.t("Onay", "Confirm"))
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+            .show(ctx, |ui| {
+                ui.label(msg);
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    if ui.button(RichText::new(self.t("Evet", "Yes")).strong()).clicked() {
+                        decision = Some(true);
+                    }
+                    if ui.button(self.t("Hayır", "No")).clicked() {
+                        decision = Some(false);
+                    }
+                });
+            });
+        match decision {
+            Some(true) => {
+                self.confirm = None;
+                match kind {
+                    Confirm::Debloat => self.start_debloat(ctx),
+                    Confirm::Restore => self.start_restore(ctx),
+                }
+            }
+            Some(false) => {
+                self.confirm = None;
+                self.push_log(Level::Warn, self.t("İptal edildi.", "Aborted."));
+            }
+            None => {}
+        }
+    }
+}
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        self.pump(&ctx);
+        if self.busy.is_some() {
+            ctx.request_repaint_after(Duration::from_millis(250));
+        }
+
+        self.ui_top(ui);
+        self.ui_log(ui);
+        egui::CentralPanel::default().show(ui, |ui| {
+            self.ui_status_bar(ui);
+            ui.horizontal(|ui| {
+                let lang = self.lang;
+                ui.selectable_value(&mut self.tab, Tab::Debloat, lang.t("Temizle ve optimize et", "Debloat & optimize"));
+                ui.selectable_value(&mut self.tab, Tab::Restore, lang.t("Geri yükle", "Restore"));
+                ui.selectable_value(&mut self.tab, Tab::Export, lang.t("Paket listesi", "Package list"));
+            });
+            ui.separator();
+            match self.tab {
+                Tab::Debloat => self.ui_debloat(ui, &ctx),
+                Tab::Restore => self.ui_restore(ui, &ctx),
+                Tab::Export => self.ui_export(ui, &ctx),
+            }
+        });
+        self.ui_confirm(&ctx);
+    }
+
+    fn on_exit(&mut self) {
+        // Yanımızdaki platform-tools'un başlattığı adb sunucusunu kapat.
+        if let Some(adb) = &self.adb
+            && adb.is_bundled()
+        {
+            adb.kill_server();
+        }
+    }
+}
+
+fn main() -> eframe::Result {
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_title("Mi Box Debloater")
+            .with_inner_size([980.0, 740.0])
+            .with_min_inner_size([760.0, 520.0]),
+        ..Default::default()
+    };
+    eframe::run_native("Mi Box Debloater", options, Box::new(|cc| Ok(Box::new(App::new(cc)))))
+}
