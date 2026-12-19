@@ -8,11 +8,11 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Surum / Version (orn: 1.2.0)'
+        description: 'Surum (orn: 1.2.0)'
         required: true
         default: '1.0.0'
       prerelease:
-        description: 'On surum olarak yayinla / Mark as pre-release'
+        description: 'On surum olarak yayinla'
         type: boolean
         default: false
 
@@ -37,6 +37,9 @@ jobs:
 
       - name: Linux build dependencies
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev
+
+      - name: Sync Cargo.lock
+        run: cargo update --workspace
 
       - name: Clippy
         run: cargo clippy --locked --all-targets -- -D warnings
@@ -73,7 +76,7 @@ jobs:
           fi
 
           if [[ ! "$VERSION" =~ ^[0-9A-Za-z._+-]+$ ]]; then
-            echo "Gecersiz surum / Invalid version: $VERSION"
+            echo "Invalid version: $VERSION"
             exit 1
           fi
 
@@ -139,7 +142,7 @@ jobs:
           Compress-Archive -Path $name -DestinationPath "$name.zip"
           "ASSET=$name.zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-      - name: Package (Linux / macOS)
+      - name: Package (Linux, macOS)
         if: runner.os != 'Windows'
         shell: bash
         run: |
