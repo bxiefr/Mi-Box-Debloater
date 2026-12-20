@@ -57,6 +57,7 @@ pub struct DebloatJob {
     pub anim_scale: String,
     pub dexopt: bool,
     pub reboot: bool,
+    pub freeze_only: bool,
 }
 
 /// UI'ya ve log dosyasına yazan yardımcı.
@@ -211,7 +212,11 @@ pub fn debloat(adb: &Adb, rep: &Reporter, serial: &str, job: &DebloatJob, cancel
             rep.log(Level::Warn, format!("-> {pkg}  [DENEME/DRY-RUN] kaldırılmadı"));
             continue;
         }
-        let o = adb.sh(serial, &["pm", "uninstall", "-k", "--user", "0", pkg]);
+        let o = if job.freeze_only {
+           adb.sh(serial, &["pm", "disable-user", "--user", "0", pkg])
+        } else {
+           adb.sh(serial, &["pm", "uninstall", "-k", "--user", "0", pkg])
+        };
         if o.ok() && o.out.contains("Success") {
             rep.log(Level::Ok, format!("-> {pkg}  [TAMAM/DONE]"));
             backup.removed.push(pkg.clone());
@@ -378,6 +383,35 @@ pub fn export(adb: &Adb, rep: &Reporter, serial: &str) -> bool {
 
 pub fn cancel_flag() -> Arc<AtomicBool> {
     Arc::new(AtomicBool::new(false))
+}
+
+pub fn read_mem_info(adb: &Adb, serial: &str) -> String {
+    let o = adb.sh(serial, &["cat", "/proc/meminfo"]);
+    let (mut total_kb, mut avail_kb) = (0.0_f64, 0.0_f64);
+    for line in o.out.lines() {
+        if line.starts_with("MemTotal:") {
+            total_kb = line.split_whitespace().nth(1).and_then(|v| v.parse().ok()).unwrap_or(0.0);
+        } else if line.starts_with("MemAvailable:") {
+            avail_kb = line.split_whitespace().nth(1).and_then(|v| v.parse().ok()).unwrap_or(0.0);
+        }
+    }
+    if total_kb > 0.0 {
+        format!("{:.0}/{:.0} MB", avail_kb / 1024.0, total_kb / 1024.0)
+    } else {
+        "?".to_string()
+    }
+}
+
+pub fn trim_caches(adb: &Adb, rep: &Reporter, serial: &str) -> bool {
+    rep.log(Level::Info, "Önbellek temizleniyor / Trimming caches...");
+    let o = adb.sh(serial, &["pm", "trim-caches", "999G"]);
+    if o.ok() {
+        rep.log(Level::Ok, "Önbellek temizlendi / Caches trimmed!");
+        true
+    } else {
+        rep.log(Level::Error, format!("Hata / Error: {}", o.last_line()));
+        false
+    }
 }
 
 #[cfg(all(test, unix))]
