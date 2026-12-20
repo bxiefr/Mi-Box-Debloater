@@ -67,6 +67,14 @@ fn drain<R: Read + Send + 'static>(mut r: R) -> thread::JoinHandle<String> {
     })
 }
 
+fn drain_bytes<R: Read + Send + 'static>(mut r: R) -> thread::JoinHandle<Vec<u8>> {
+    thread::spawn(move || {
+        let mut buf = Vec::new();
+        let _ = r.read_to_end(&mut buf);
+        buf
+    })
+}
+
 impl Adb {
     #[allow(dead_code)] // testlerde kullanılıyor
     pub fn new(path: PathBuf) -> Self {
@@ -140,6 +148,55 @@ impl Adb {
         let mut full = vec!["shell"];
         full.extend_from_slice(args);
         self.run(Some(serial), &full, Duration::from_secs(30))
+    }
+
+    /// `adb exec-out` çağrısını ham bayt olarak döndürür (PNG vb. ikili veriler için).
+    pub fn exec_out_bytes(&self, serial: &str, args: &[&str], timeout: Duration) -> Result<Vec<u8>, String> {
+        let mut cmd = Command::new(&self.path);
+        cmd.arg("-s").arg(serial).arg("exec-out").args(args);
+        if self.bundled {
+            cmd.env("ANDROID_ADB_SERVER_PORT", BUNDLED_SERVER_PORT);
+        }
+        cmd.stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        }
+
+        let mut child = cmd.spawn().map_err(|e| e.to_string())?;
+        let out_h = drain_bytes(child.stdout.take().expect("piped"));
+        let err_h = drain(child.stderr.take().expect("piped"));
+
+        let start = Instant::now();
+        let rc = loop {
+            match child.try_wait() {
+                Ok(Some(status)) => break status.code().unwrap_or(1),
+                Ok(None) if start.elapsed() >= timeout => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = out_h.join();
+                    let _ = err_h.join();
+                    return Err("timeout".to_string());
+                }
+                Ok(None) => thread::sleep(Duration::from_millis(25)),
+                Err(e) => {
+                    let _ = out_h.join();
+                    let _ = err_h.join();
+                    return Err(e.to_string());
+                }
+            }
+        };
+
+        let out = out_h.join().unwrap_or_default();
+        let err = err_h.join().unwrap_or_default();
+        if rc != 0 {
+            let msg = err.trim();
+            return Err(if msg.is_empty() { format!("exit code {rc}") } else { msg.to_string() });
+        }
+        Ok(out)
     }
 
     pub fn list_packages(&self, serial: &str, flag: Option<&str>) -> HashSet<String> {
