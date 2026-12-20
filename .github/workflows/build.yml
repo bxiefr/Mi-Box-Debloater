@@ -147,9 +147,23 @@ jobs:
         shell: bash
         run: |
           name="Mi-Box-Debloater-v${VERSION}-${{ matrix.name }}"
-          mkdir "$name"
+          mkdir -p "$name/platform-tools"
           cp target/release/mi-box-debloater "$name/Mi-Box-Debloater"
+          chmod +x "$name/Mi-Box-Debloater"
           cp LICENSE "$name/"
+
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            pt_url="https://dl.google.com/android/repository/platform-tools-latest-linux.zip"
+          else
+            pt_url="https://dl.google.com/android/repository/platform-tools-latest-darwin.zip"
+          fi
+
+          curl -fsSL "$pt_url" -o platform-tools.zip
+          unzip -q platform-tools.zip -d pt_extract
+          cp pt_extract/platform-tools/adb "$name/platform-tools/"
+          chmod +x "$name/platform-tools/adb"
+
+          ls -la "$name/platform-tools"
           tar czf "$name.tar.gz" "$name"
           echo "ASSET=$name.tar.gz" >> "$GITHUB_ENV"
 
