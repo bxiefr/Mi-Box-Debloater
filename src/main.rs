@@ -71,7 +71,6 @@ struct App {
     ip: String,
     device_label: String,
     devices: Vec<backup::SavedDevice>,
-    ip_history: Vec<String>,
     serial: Option<String>,
     device_info: Option<DeviceInfo>,
 
