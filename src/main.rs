@@ -1177,6 +1177,8 @@ impl App {
             };
             ui.label(RichText::new(note).weak().small());
         });
+    }
+
     fn ui_restore(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let idle = self.busy.is_none();
         ui.horizontal(|ui| {
