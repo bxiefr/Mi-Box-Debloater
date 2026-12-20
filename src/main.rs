@@ -34,6 +34,7 @@ enum Tab {
     Debloat,
     Restore,
     Export,
+    Remote,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -68,6 +69,8 @@ struct App {
     lang: Lang,
     tab: Tab,
     ip: String,
+    device_label: String,
+    devices: Vec<backup::SavedDevice>,
     ip_history: Vec<String>,
     serial: Option<String>,
     device_info: Option<DeviceInfo>,
@@ -103,6 +106,12 @@ struct App {
     freeze_only: bool,
     show_missing: bool,
 
+    profiles: Vec<PathBuf>,
+    selected_profile: Option<usize>,
+    profile_name: String,
+
+    remote_text: String,
+
     backups: Vec<PathBuf>,
     selected_backup: Option<usize>,
     backup_preview: Option<backup::Backup>,
@@ -117,23 +126,6 @@ impl Lang {
             Lang::En => en,
         }
     }
-}
-
-fn load_ip_history() -> Vec<String> {
-    let raw = std::fs::read_to_string(IP_FILE).unwrap_or_default();
-    let mut list = Vec::new();
-    for line in raw.lines() {
-        let trimmed = line.trim();
-        if !trimmed.is_empty() && !list.iter().any(|x: &String| x == trimmed) {
-            list.push(trimmed.to_string());
-        }
-    }
-    list.truncate(MAX_IP_HISTORY);
-    list
-}
-
-fn save_ip_history(history: &[String]) {
-    let _ = std::fs::write(IP_FILE, history.join("\n"));
 }
 
 fn format_kb(kb: f64) -> String {
@@ -213,8 +205,9 @@ impl App {
             });
         }
 
-        let ip_history = load_ip_history();
-        let ip = ip_history.first().cloned().unwrap_or_default();
+        let devices = backup::load_devices(IP_FILE);
+        let ip = devices.first().map(|d| d.ip.clone()).unwrap_or_default();
+        let device_label = devices.first().map(|d| d.label.clone()).unwrap_or_default();
         let adb = adb::locate_adb().map(|(p, bundled)| Adb::with_bundled(p, bundled));
         let mut app = Self {
             adb,
@@ -222,7 +215,8 @@ impl App {
             lang: Lang::Tr,
             tab: Tab::Debloat,
             ip,
-            ip_history,
+            device_label,
+            devices,
             serial: None,
             device_info: None,
             tx,
@@ -253,6 +247,11 @@ impl App {
             freeze_only: false,
             show_missing: false,
             backups: backup::list_backups(),
+            profiles: backup::list_profiles(),
+            selected_profile: None,
+            profile_name: String::new(),
+            remote_text: String::new(),
+            backups: backup::list_backups(),
             selected_backup: None,
             backup_preview: None,
             confirm: None,
@@ -281,17 +280,28 @@ impl App {
         });
     }
 
-    fn record_ip(&mut self, raw: &str) {
+    fn record_ip(&mut self, raw: &str, overwrite_label: bool) {
         let trimmed = raw.trim();
         if trimmed.is_empty() {
             return;
         }
-        self.ip_history.retain(|x| x != trimmed);
-        self.ip_history.insert(0, trimmed.to_string());
-        self.ip_history.truncate(MAX_IP_HISTORY);
-        save_ip_history(&self.ip_history);
+        let existing_label = self
+            .devices
+            .iter()
+            .find(|d| d.ip == trimmed)
+            .map(|d| d.label.clone())
+            .unwrap_or_default();
+        let label = if overwrite_label || !self.device_label.trim().is_empty() {
+            self.device_label.trim().to_string()
+        } else {
+            existing_label
+        };
+        self.devices.retain(|x| x.ip != trimmed);
+        self.devices.insert(0, backup::SavedDevice { ip: trimmed.to_string(), label });
+        self.devices.truncate(MAX_IP_HISTORY);
+        backup::save_devices(&self.devices);
     }
-
+    
     fn reporter(&self, ctx: &egui::Context) -> Reporter {
         Reporter::new(self.tx.clone(), ctx.clone())
     }
@@ -340,7 +350,7 @@ impl App {
 
     fn start_connect(&mut self, ctx: &egui::Context) {
         let Some(adb) = self.adb.clone() else { return };
-        self.record_ip(&self.ip.clone());
+        self.record_ip(&self.ip.clone(), false);
         self.serial = None;
         self.device_info = None;
         self.scan = None;
@@ -405,10 +415,36 @@ impl App {
         });
     }
 
+    fn send_remote_key(&self, ctx: &egui::Context, code: &'static str, label: &'static str) {
+        let (Some(adb), Some(serial)) = (self.adb.clone(), self.serial.clone()) else { return };
+        let rep = self.reporter(ctx);
+        std::thread::spawn(move || worker::send_keyevent(&adb, &rep, &serial, code, label));
+    }
+
+    fn send_remote_text(&mut self, ctx: &egui::Context) {
+        let (Some(adb), Some(serial)) = (self.adb.clone(), self.serial.clone()) else { return };
+        let text = self.remote_text.trim().to_string();
+        if text.is_empty() {
+            return;
+        }
+        self.remote_text.clear();
+        let rep = self.reporter(ctx);
+        std::thread::spawn(move || worker::send_text(&adb, &rep, &serial, &text));
+    }
+
+    fn start_screenshot(&mut self, ctx: &egui::Context) {
+        let (Some(adb), Some(serial)) = (self.adb.clone(), self.serial.clone()) else { return };
+        self.begin(JobKind::Screenshot);
+        worker::spawn(self.reporter(ctx), JobKind::Screenshot, move |rep| {
+            worker::screenshot(&adb, rep, &serial)
+        });
+    }
+
     // ------------------------------------------------------------ message pump
 
     fn pump(&mut self, ctx: &egui::Context) {
         let mut rescan = false;
+        let mut refresh_info = false;
         while let Ok(msg) = self.rx.try_recv() {
             match msg {
                 Msg::Log(level, text) => self.logs.push(LogLine {
@@ -438,7 +474,11 @@ impl App {
                     self.progress = None;
                     match job {
                         JobKind::Connect if ok => rescan = true,
-                        JobKind::Debloat | JobKind::Restore if self.serial.is_some() => rescan = true,
+                        JobKind::Debloat | JobKind::Restore if self.serial.is_some() => {
+                            rescan = true;
+                            refresh_info = true;
+                        }
+                        JobKind::Trim if ok => refresh_info = true,
                         _ => {}
                     }
                     if matches!(job, JobKind::Debloat | JobKind::Restore) {
@@ -504,6 +544,9 @@ impl App {
         }
         if rescan && self.busy.is_none() {
             self.start_scan(ctx);
+        }
+        if refresh_info && let Some(serial) = self.serial.clone() {
+            self.start_device_info_fetch(serial, ctx);
         }
     }
 
@@ -576,30 +619,44 @@ impl App {
                     }
                 });
             });
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 let busy = self.busy.is_some();
                 let connected = self.serial.is_some();
                 ui.label(self.t("Mi Box IP:", "Mi Box IP:"));
                 let edit = ui.add_enabled(
                     !busy && !connected,
-                    egui::TextEdit::singleline(&mut self.ip).hint_text("192.168.1.45").desired_width(150.0),
+                    egui::TextEdit::singleline(&mut self.ip).hint_text("192.168.1.45").desired_width(140.0),
                 );
                 let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
 
-                if !connected && !self.ip_history.is_empty() {
-                    let mut chosen: Option<String> = None;
+                if !connected && !self.devices.is_empty() {
+                    let mut chosen: Option<backup::SavedDevice> = None;
                     egui::ComboBox::from_id_salt("ip_history")
                         .selected_text(self.t("Geçmiş", "History"))
-                        .width(85.0)
+                        .width(120.0)
                         .show_ui(ui, |ui| {
-                            for saved in &self.ip_history {
-                                if ui.selectable_label(self.ip == *saved, saved).clicked() {
+                            for saved in &self.devices {
+                                if ui.selectable_label(self.ip == saved.ip, saved.display()).clicked() {
                                     chosen = Some(saved.clone());
                                 }
                             }
                         });
-                    if let Some(ip) = chosen {
-                        self.ip = ip;
+                    if let Some(dev) = chosen {
+                        self.ip = dev.ip;
+                        self.device_label = dev.label;
+                    }
+                }
+
+                if !busy {
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.device_label)
+                            .hint_text(self.t("Etiket (ör. Salon)", "Label"))
+                            .desired_width(105.0),
+                    );
+                    if ui.small_button(self.t("Kaydet", "Save")).clicked() && !self.ip.trim().is_empty() {
+                        let ip = self.ip.clone();
+                        self.record_ip(&ip, true);
+                        self.push_log(Level::Ok, self.t("Cihaz etiketi kaydedildi.", "Device label saved."));
                     }
                 }
 
@@ -616,10 +673,25 @@ impl App {
                     if ui.add_enabled(!busy, egui::Button::new(self.t("Önbellek temizle", "Trim caches"))).clicked()
                         && let (Some(adb), Some(serial)) = (self.adb.clone(), self.serial.clone())
                     {
-                        self.begin(JobKind::Export);
-                        worker::spawn(self.reporter(&ctx), JobKind::Export, move |rep| {
+                        self.begin(JobKind::Trim);
+                        worker::spawn(self.reporter(&ctx), JobKind::Trim, move |rep| {
                             worker::trim_caches(&adb, rep, &serial)
                         });
+                    }
+                    if !self.backups.is_empty()
+                        && ui
+                            .add_enabled(!busy, egui::Button::new(self.t("Son yedekten dön", "Quick restore")))
+                            .on_hover_text(
+                                self.backups[0]
+                                    .file_name()
+                                    .and_then(|n| n.to_str())
+                                    .unwrap_or("?"),
+                            )
+                            .clicked()
+                    {
+                        self.selected_backup = Some(0);
+                        self.backup_preview = backup::load(&self.backups[0]).ok();
+                        self.confirm = Some(Confirm::Restore);
                     }
                 } else {
                     if (ui.add_enabled(!busy && self.adb.is_some(), egui::Button::new(self.t("Bağlan", "Connect"))).clicked()
@@ -737,6 +809,8 @@ impl App {
                 JobKind::Debloat => self.t("Temizleniyor", "Cleaning"),
                 JobKind::Restore => self.t("Geri yükleniyor", "Restoring"),
                 JobKind::Export => self.t("Dışa aktarılıyor", "Exporting"),
+                JobKind::Trim => self.t("Önbellek temizleniyor", "Trimming caches"),
+                JobKind::Screenshot => self.t("Ekran görüntüsü alınıyor", "Taking screenshot"),
             };
             let secs = self.job_started.map_or(0, |s| s.elapsed().as_secs());
             ui.label(format!("{what}... {:02}:{:02}", secs / 60, secs % 60));
@@ -870,6 +944,121 @@ impl App {
             return;
         }
 
+        let lang = self.lang;
+        let mut save_profile_now = false;
+        let mut load_profile_path: Option<PathBuf> = None;
+        let mut refresh_profiles = false;
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(lang.t("Profil:", "Profile:")).weak().small());
+            ui.add(
+                egui::TextEdit::singleline(&mut self.profile_name)
+                    .hint_text(lang.t("Profil adı...", "Profile name..."))
+                    .desired_width(130.0),
+            );
+            if ui.button(lang.t("Kaydet", "Save")).clicked() {
+                save_profile_now = true;
+            }
+            if !self.profiles.is_empty() {
+                let selected_label = self
+                    .selected_profile
+                    .and_then(|i| self.profiles.get(i))
+                    .and_then(|p| p.file_name())
+                    .and_then(|n| n.to_str())
+                    .unwrap_or_else(|| lang.t("Seç...", "Select..."))
+                    .to_string();
+                egui::ComboBox::from_id_salt("profile_select")
+                    .selected_text(selected_label)
+                    .width(170.0)
+                    .show_ui(ui, |ui| {
+                        for (i, p) in self.profiles.iter().enumerate() {
+                            let fname = p.file_name().and_then(|n| n.to_str()).unwrap_or("?");
+                            if ui.selectable_label(self.selected_profile == Some(i), fname).clicked() {
+                                self.selected_profile = Some(i);
+                            }
+                        }
+                    });
+                if ui
+                    .add_enabled(self.selected_profile.is_some(), egui::Button::new(lang.t("Yükle", "Load")))
+                    .clicked()
+                {
+                    load_profile_path = self.selected_profile.and_then(|i| self.profiles.get(i)).cloned();
+                }
+            }
+            if ui.small_button("↻").on_hover_text(lang.t("Profilleri yenile", "Refresh profiles")).clicked() {
+                refresh_profiles = true;
+            }
+        });
+        if refresh_profiles {
+            self.profiles = backup::list_profiles();
+            self.selected_profile = None;
+        }
+        if save_profile_now {
+            let name = self.profile_name.trim().to_string();
+            if name.is_empty() {
+                self.push_log(Level::Warn, lang.t("Kaydetmek için profil adı girin.", "Enter a profile name to save."));
+            } else {
+                let pkgs: Vec<String> = PACKAGES
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, e)| self.selected[*i] && !is_protected(e.pkg))
+                    .map(|(_, e)| e.pkg.to_string())
+                    .collect();
+                match backup::save_profile(&name, pkgs) {
+                    Ok(p) => {
+                        self.push_log(
+                            Level::Ok,
+                            format!("{} {}", lang.t("Profil kaydedildi:", "Profile saved:"), p.display()),
+                        );
+                        self.profiles = backup::list_profiles();
+                        self.selected_profile = self.profiles.iter().position(|x| x == &p);
+                    }
+                    Err(e) => self.push_log(
+                        Level::Error,
+                        format!("{} {e}", lang.t("Profil yazılamadı:", "Could not save profile:")),
+                    ),
+                }
+            }
+        }
+        if let Some(path) = load_profile_path {
+            match backup::load_profile(&path) {
+                Ok(prof) => {
+                    let scan = self.scan.as_ref().expect("checked");
+                    let mut matched = 0usize;
+                    let mut blocked = 0usize;
+                    self.selected.iter_mut().for_each(|s| *s = false);
+                    for pkg in &prof.packages {
+                        if is_protected(pkg) {
+                            blocked += 1;
+                            continue;
+                        }
+                        if let Some(idx) = PACKAGES.iter().position(|e| e.pkg == pkg.as_str())
+                            && scan.installed.contains(pkg.as_str())
+                        {
+                            self.selected[idx] = true;
+                            matched += 1;
+                        }
+                    }
+                    let extra = if blocked > 0 {
+                        format!(", {blocked} korumalı atlandı")
+                    } else {
+                        String::new()
+                    };
+                    self.push_log(
+                        Level::Ok,
+                        format!(
+                            "{}: {} ({matched} paket seçildi{extra})",
+                            lang.t("Profil yüklendi", "Profile loaded"),
+                            prof.name
+                        ),
+                    );
+                }
+                Err(e) => self.push_log(
+                    Level::Error,
+                    format!("{} {e}", lang.t("Profil okunamadı:", "Could not read profile:")),
+                ),
+            }
+        }
+
         let query_lower = self.search_query.trim().to_lowercase();
         let footer_h = 44.0;
         let list_h = (ui.available_height() - footer_h).max(80.0);
@@ -962,6 +1151,8 @@ impl App {
         ui.horizontal(|ui| {
             let label = if self.dry_run {
                 format!("{} ({n})", self.t("Denemeyi başlat", "Start dry-run"))
+            } else if self.freeze_only {
+                format!("{} ({n})", self.t("Dondur", "Freeze"))
             } else {
                 format!("{} ({n})", self.t("Temizle", "Debloat"))
             };
@@ -973,13 +1164,19 @@ impl App {
                     self.confirm = Some(Confirm::Debloat);
                 }
             }
-            ui.label(RichText::new(self.t(
-                "Kaldırma işlemi her kullanıcı için `pm uninstall -k --user 0` ile yapılır; yedeğe yazılır.",
-                "Removal uses `pm uninstall -k --user 0`; everything is written to a backup.",
-            )).weak().small());
+            let note = if self.freeze_only {
+                self.t(
+                    "Dondurma işlemi `pm disable-user --user 0` ile yapılır; yedeğe yazılır ve `pm enable` ile açılır.",
+                    "Freezing uses `pm disable-user --user 0`; recorded in backup and restored with `pm enable`.",
+                )
+            } else {
+                self.t(
+                    "Kaldırma işlemi her kullanıcı için `pm uninstall -k --user 0` ile yapılır; yedeğe yazılır.",
+                    "Removal uses `pm uninstall -k --user 0`; everything is written to a backup.",
+                )
+            };
+            ui.label(RichText::new(note).weak().small());
         });
-    }
-
     fn ui_restore(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let idle = self.busy.is_none();
         ui.horizontal(|ui| {
@@ -1011,15 +1208,21 @@ impl App {
             ui.separator();
             ui.label(format!("{}: {}   {}: {}", self.t("Oluşturulma", "Created"), b.created, self.t("Cihaz", "Device"), b.serial));
             ui.label(format!(
-                "{}: {}   ({} {})",
+                "{}: {}   |   {}: {}   ({} {})",
                 self.t("Kaldırılan paket", "Removed packages"),
                 b.removed.len(),
+                self.t("Dondurulan paket", "Frozen packages"),
+                b.frozen.len(),
                 b.user_installed.len(),
                 self.t("tanesi sonradan yüklenmişti", "were user-installed")
             ));
             egui::CollapsingHeader::new(self.t("Paketler", "Packages")).show(ui, |ui| {
                 for p in &b.removed {
                     ui.label(RichText::new(p).monospace().small());
+                }
+                let frozen_tag = self.t("donduruldu", "frozen");
+                for p in &b.frozen {
+                    ui.label(RichText::new(format!("{p} [{frozen_tag}]")).monospace().small());
                 }
             });
         }
@@ -1071,6 +1274,138 @@ impl App {
         }
     }
 
+    fn ui_remote(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        let connected = self.serial.is_some();
+        let idle = self.busy.is_none();
+        let lang = self.lang;
+
+        if !connected {
+            ui.add_space(12.0);
+            ui.label(RichText::new(lang.t("Önce cihaza bağlanın.", "Connect to the device first.")).weak());
+            return;
+        }
+
+        let btn_size = egui::vec2(64.0, 32.0);
+        let mut key_to_send: Option<(&'static str, &'static str)> = None;
+        let mut send_text_now = false;
+
+        ui.horizontal(|ui| {
+            ui.vertical(|ui| {
+                ui.strong(lang.t("Yön tuşları", "D-Pad"));
+                ui.horizontal(|ui| {
+                    ui.add_space(btn_size.x + ui.spacing().item_spacing.x);
+                    if ui.add_sized(btn_size, egui::Button::new("▲")).clicked() {
+                        key_to_send = Some(("19", "UP"));
+                    }
+                });
+                ui.horizontal(|ui| {
+                    if ui.add_sized(btn_size, egui::Button::new("◀")).clicked() {
+                        key_to_send = Some(("21", "LEFT"));
+                    }
+                    if ui.add_sized(btn_size, egui::Button::new(RichText::new("OK").strong())).clicked() {
+                        key_to_send = Some(("23", "OK"));
+                    }
+                    if ui.add_sized(btn_size, egui::Button::new("▶")).clicked() {
+                        key_to_send = Some(("22", "RIGHT"));
+                    }
+                });
+                ui.horizontal(|ui| {
+                    ui.add_space(btn_size.x + ui.spacing().item_spacing.x);
+                    if ui.add_sized(btn_size, egui::Button::new("▼")).clicked() {
+                        key_to_send = Some(("20", "DOWN"));
+                    }
+                });
+            });
+
+            ui.add_space(24.0);
+            ui.separator();
+            ui.add_space(12.0);
+
+            ui.vertical(|ui| {
+                ui.strong(lang.t("Sistem ve medya", "System & media"));
+                ui.horizontal_wrapped(|ui| {
+                    for (tr, en, code, lbl) in [
+                        ("Geri", "Back", "4", "BACK"),
+                        ("Ana ekran", "Home", "3", "HOME"),
+                        ("Menü", "Menu", "82", "MENU"),
+                        ("Son Uyg.", "Recents", "187", "RECENTS"),
+                    ] {
+                        if ui.button(lang.t(tr, en)).clicked() {
+                            key_to_send = Some((code, lbl));
+                        }
+                    }
+                });
+                ui.horizontal_wrapped(|ui| {
+                    for (tr, en, code, lbl) in [
+                        ("Oynat/Duraklat", "Play/Pause", "85", "PLAY_PAUSE"),
+                        ("Ses -", "Vol -", "25", "VOL_DOWN"),
+                        ("Ses +", "Vol +", "24", "VOL_UP"),
+                        ("Sessiz", "Mute", "164", "MUTE"),
+                        ("Güç", "Power", "26", "POWER"),
+                    ] {
+                        if ui.button(lang.t(tr, en)).clicked() {
+                            key_to_send = Some((code, lbl));
+                        }
+                    }
+                });
+
+                ui.add_space(10.0);
+                ui.strong(lang.t("Metin gönder", "Send text"));
+                ui.horizontal(|ui| {
+                    let edit = ui.add(
+                        egui::TextEdit::singleline(&mut self.remote_text)
+                            .hint_text(lang.t("Arama veya yazı...", "Search or text..."))
+                            .desired_width(240.0),
+                    );
+                    let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    if ui.button(lang.t("Gönder", "Send")).clicked() || enter {
+                        send_text_now = true;
+                    }
+                });
+                ui.label(
+                    RichText::new(lang.t(
+                        "Not: Android `input text` genelde yalnızca ASCII karakterleri doğru yazar.",
+                        "Note: Android `input text` usually supports ASCII characters reliably.",
+                    ))
+                    .weak()
+                    .small(),
+                );
+            });
+        });
+
+        if let Some((code, lbl)) = key_to_send {
+            self.send_remote_key(ctx, code, lbl);
+        }
+        if send_text_now {
+            self.send_remote_text(ctx);
+        }
+
+        ui.add_space(12.0);
+        ui.separator();
+        ui.add_space(6.0);
+
+        ui.strong(lang.t("Ekran görüntüsü", "Screenshot"));
+        ui.horizontal_wrapped(|ui| {
+            if ui
+                .add_enabled(
+                    idle,
+                    egui::Button::new(RichText::new(lang.t("Ekran görüntüsü al (PNG)", "Take screenshot (PNG)")).strong()),
+                )
+                .clicked()
+            {
+                self.start_screenshot(ctx);
+            }
+            ui.label(
+                RichText::new(lang.t(
+                    "Çalışma klasörüne mibox_screenshot_*.png olarak kaydedilir.",
+                    "Saved as mibox_screenshot_*.png in the working folder.",
+                ))
+                .weak()
+                .small(),
+            );
+        });
+    }
+
     fn ui_confirm(&mut self, ctx: &egui::Context) {
         let Some(kind) = self.confirm else { return };
         let msg = match kind {
@@ -1080,7 +1415,11 @@ impl App {
                     .enumerate()
                     .filter(|(i, e)| self.selected[*i] && self.scan.as_ref().is_some_and(|s| s.installed.contains(e.pkg)))
                     .count();
-                format!("{n} {}", self.t("paket kaldırılacak. Devam edilsin mi?", "packages will be removed. Continue?"))
+                if self.freeze_only {
+                    format!("{n} {}", self.t("paket dondurulacak. Devam edilsin mi?", "packages will be frozen. Continue?"))
+                } else {
+                    format!("{n} {}", self.t("paket kaldırılacak. Devam edilsin mi?", "packages will be removed. Continue?"))
+                }
             }
             Confirm::Restore => self.t("Seçili yedekteki paketler geri yüklenecek. Devam edilsin mi?", "Packages from the selected backup will be restored. Continue?").to_string(),
         };
@@ -1135,12 +1474,14 @@ impl eframe::App for App {
                 ui.selectable_value(&mut self.tab, Tab::Debloat, lang.t("Temizle ve optimize et", "Debloat & optimize"));
                 ui.selectable_value(&mut self.tab, Tab::Restore, lang.t("Geri yükle", "Restore"));
                 ui.selectable_value(&mut self.tab, Tab::Export, lang.t("Paket listesi", "Package list"));
+                ui.selectable_value(&mut self.tab, Tab::Remote, lang.t("Kumanda", "Remote"));
             });
             ui.separator();
             match self.tab {
                 Tab::Debloat => self.ui_debloat(ui, &ctx),
                 Tab::Restore => self.ui_restore(ui, &ctx),
                 Tab::Export => self.ui_export(ui, &ctx),
+                Tab::Remote => self.ui_remote(ui, &ctx),
             }
         });
         self.ui_confirm(&ctx);
