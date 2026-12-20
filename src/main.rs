@@ -4,6 +4,7 @@ mod adb;
 mod backup;
 mod data;
 mod net;
+mod updater;
 mod worker;
 
 use std::path::PathBuf;
@@ -15,7 +16,7 @@ use std::time::{Duration, Instant};
 use eframe::egui::{self, Color32, RichText};
 
 use adb::Adb;
-use data::{is_protected, Risk, PACKAGES};
+use data::{is_protected, matches_preset, Preset, Risk, PACKAGES};
 use worker::{DebloatJob, JobKind, Level, Msg, Reporter, Scan};
 
 const IP_FILE: &str = "mibox_debloater.ip";
@@ -52,6 +53,7 @@ struct DeviceInfo {
     model: String,
     android: String,
     free_storage: String,
+    ram: String,
 }
 
 struct LogLine {
@@ -77,6 +79,7 @@ struct App {
     info_tx: Sender<DeviceInfo>,
     info_rx: Receiver<DeviceInfo>,
     update: Option<net::UpdateInfo>,
+    updating: bool,
     scanning_lan: bool,
     lan_devices: Vec<String>,
     logs: Vec<LogLine>,
@@ -97,6 +100,7 @@ struct App {
     anim_scale: String,
     dexopt: bool,
     reboot: bool,
+    freeze_only: bool,
     show_missing: bool,
 
     backups: Vec<PathBuf>,
@@ -176,6 +180,7 @@ fn fetch_device_info(adb: &Adb, serial: &str) -> DeviceInfo {
             "?".to_string()
         },
         free_storage,
+        ram: worker::read_mem_info(adb, serial),
     }
 }
 
@@ -227,6 +232,7 @@ impl App {
             info_tx,
             info_rx,
             update: None,
+            updating: false,
             scanning_lan: false,
             lan_devices: Vec::new(),
             logs: Vec::new(),
@@ -244,6 +250,7 @@ impl App {
             anim_scale: "0.5".into(),
             dexopt: false,
             reboot: true,
+            freeze_only: false,
             show_missing: false,
             backups: backup::list_backups(),
             selected_backup: None,
@@ -379,6 +386,7 @@ impl App {
             anim_scale: self.anim_scale.trim().to_string(),
             dexopt: self.dexopt,
             reboot: self.reboot,
+            freeze_only: self.freeze_only,
         };
         self.begin(JobKind::Debloat);
         let cancel = self.cancel.clone();
@@ -444,6 +452,32 @@ impl App {
         while let Ok(msg) = self.net_rx.try_recv() {
             match msg {
                 net::NetMsg::UpdateFound(info) => self.update = Some(info),
+                net::NetMsg::UpdateDownloadDone(res) => {
+                    self.updating = false;
+                    match res {
+                        Ok(path) => {
+                            if let Err(e) = updater::apply_update_and_restart(path.clone()) {
+                                let _ = std::fs::remove_file(&path);
+                                self.push_log(
+                                    Level::Error,
+                                    format!(
+                                        "{} {e}",
+                                        self.t("Güncelleme uygulanamadı:", "Failed to apply update:")
+                                    ),
+                                );
+                            }
+                        }
+                        Err(e) => {
+                            self.push_log(
+                                Level::Error,
+                                format!(
+                                    "{} {e}",
+                                    self.t("Güncelleme indirilemedi:", "Failed to download update:")
+                                ),
+                            );
+                        }
+                    }
+                }
                 net::NetMsg::LanScanDone(devices) => {
                     self.scanning_lan = false;
                     let count = devices.len();
@@ -485,14 +519,51 @@ impl App {
                 }
                 ui.heading("Mi Box Debloater");
                 ui.label(RichText::new(format!("v{}", env!("CARGO_PKG_VERSION"))).weak());
+                let mut update_action: Option<(Option<String>, Option<u64>, String)> = None;
                 if let Some(u) = &self.update {
-                    let badge = format!("⬆ v{}", u.version);
-                    if ui
-                        .button(RichText::new(badge).color(Color32::from_rgb(90, 200, 120)))
-                        .on_hover_text(self.t("Yeni sürümü aç", "Open latest release"))
-                        .clicked()
-                    {
-                        ctx.open_url(egui::OpenUrl::new_tab(&u.url));
+                    if self.updating {
+                        ui.add_enabled(
+                            false,
+                            egui::Button::new(
+                                RichText::new(self.t("İndiriliyor...", "Downloading..."))
+                                    .color(Color32::YELLOW),
+                            ),
+                        );
+                    } else {
+                        let badge = format!("⬆ v{}", u.version);
+                        let hover = if u.download_url.is_some() {
+                            self.t(
+                                "Tıkla: otomatik indir, güncelle ve yeniden başlat",
+                                "Click: download, update and restart automatically",
+                            )
+                        } else {
+                            self.t("Yeni sürümü aç", "Open latest release")
+                        };
+                        if ui
+                            .button(RichText::new(badge).color(Color32::from_rgb(90, 200, 120)))
+                            .on_hover_text(hover)
+                            .clicked()
+                        {
+                            update_action = Some((u.download_url.clone(), u.asset_size, u.url.clone()));
+                        }
+                    }
+                }
+                if let Some((dl_url, size, page_url)) = update_action {
+                    if let Some(url) = dl_url {
+                        self.updating = true;
+                        self.push_log(
+                            Level::Info,
+                            self.t("Güncelleme indiriliyor...", "Downloading update..."),
+                        );
+                        let tx = self.net_tx.clone();
+                        let ctx_bg = ctx.clone();
+                        std::thread::spawn(move || {
+                            let res = net::download_update(&url, size, env!("CARGO_PKG_VERSION"));
+                            let _ = tx.send(net::NetMsg::UpdateDownloadDone(res));
+                            ctx_bg.request_repaint();
+                        });
+                    } else {
+                        ctx.open_url(egui::OpenUrl::new_tab(&page_url));
                     }
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -542,6 +613,14 @@ impl App {
                         self.device_info = None;
                         self.scan = None;
                     }
+                    if ui.add_enabled(!busy, egui::Button::new(self.t("Önbellek temizle", "Trim caches"))).clicked()
+                        && let (Some(adb), Some(serial)) = (self.adb.clone(), self.serial.clone())
+                    {
+                        self.begin(JobKind::Export);
+                        worker::spawn(self.reporter(&ctx), JobKind::Export, move |rep| {
+                            worker::trim_caches(&adb, rep, &serial)
+                        });
+                    }
                 } else {
                     if (ui.add_enabled(!busy && self.adb.is_some(), egui::Button::new(self.t("Bağlan", "Connect"))).clicked()
                         || (enter && !busy))
@@ -574,12 +653,13 @@ impl App {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(
                         RichText::new(format!(
-                            "{}: {}   |   Android: {}   |   {}: {}",
+                            "{}: {}   |   Android: {}   |   {}: {}   |   RAM: {}",
                             self.t("Model", "Model"),
                             info.model,
                             info.android,
                             self.t("Boş alan (/data)", "Free (/data)"),
-                            info.free_storage
+                            info.free_storage,
+                            info.ram
                         ))
                         .weak()
                         .small(),
@@ -716,6 +796,28 @@ impl App {
                 self.selected.iter_mut().for_each(|s| *s = false);
             }
             ui.separator();
+            if ui.button(self.t("Hafif", "Light")).clicked()
+                && let Some(scan) = &self.scan
+            {
+                for (i, e) in PACKAGES.iter().enumerate() {
+                    self.selected[i] = matches_preset(e, Preset::Light) && scan.installed.contains(e.pkg);
+                }
+            }
+            if ui.button(self.t("Telemetri", "Telemetry")).clicked()
+                && let Some(scan) = &self.scan
+            {
+                for (i, e) in PACKAGES.iter().enumerate() {
+                    self.selected[i] = matches_preset(e, Preset::Telemetry) && scan.installed.contains(e.pkg);
+                }
+            }
+            if ui.button(self.t("Maks. Perf", "Max Perf")).clicked()
+                && let Some(scan) = &self.scan
+            {
+                for (i, e) in PACKAGES.iter().enumerate() {
+                    self.selected[i] = matches_preset(e, Preset::MaxPerf) && scan.installed.contains(e.pkg);
+                }
+            }
+            ui.separator();
             let lbl = self.lang.t("Yüklü olmayanları da göster", "Show packages not on the device");
             ui.checkbox(&mut self.show_missing, lbl);
         });
@@ -741,6 +843,7 @@ impl App {
         let lang = self.lang;
         ui.horizontal_wrapped(|ui| {
             ui.checkbox(&mut self.dry_run, lang.t("Deneme modu (hiçbir şey silme)", "Dry-run (change nothing)"));
+            ui.checkbox(&mut self.freeze_only, lang.t("Sadece dondur (kaldırma)", "Freeze only (disable)"));
             ui.checkbox(&mut self.optimize, lang.t("Animasyonları hızlandır", "Speed up animations"));
             ui.add_enabled_ui(self.optimize, |ui| {
                 for preset in ["0.0", "0.5", "1.0"] {
@@ -941,6 +1044,27 @@ impl App {
         let can = self.serial.is_some() && self.busy.is_none();
         if ui.add_enabled(can, egui::Button::new(self.t("Paket listesini dışa aktar", "Export package list"))).clicked() {
             self.start_export(ctx);
+        }
+        let mut unknown_md: Option<String> = None;
+        if let Some(scan) = &self.scan
+            && ui.button(self.t("Bilinmeyen paketleri kopyala (GitHub)", "Copy unknown packages (GitHub)")).clicked()
+        {
+            let mut unknown: Vec<&str> = scan
+                .installed
+                .iter()
+                .map(|p| p.as_str())
+                .filter(|p| !PACKAGES.iter().any(|e| e.pkg == *p) && !is_protected(p))
+                .collect();
+            unknown.sort_unstable();
+            unknown_md = Some(format!(
+                "### Bilinmeyen Paketler ({})\n```\n{}\n```",
+                unknown.len(),
+                unknown.join("\n")
+            ));
+        }
+        if let Some(md) = unknown_md {
+            ctx.copy_text(md);
+            self.push_log(Level::Ok, self.t("Panoya kopyalandı.", "Copied to clipboard."));
         }
         if self.serial.is_none() {
             ui.label(RichText::new(self.t("Önce cihaza bağlanın.", "Connect to the device first.")).weak());
