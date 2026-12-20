@@ -13,7 +13,7 @@ use chrono::Local;
 
 use crate::adb::{normalize_target, Adb, TIMEOUT_RC};
 use crate::backup::{self, Backup};
-use crate::data::{ANIM_KEYS, DEXOPT_TIMEOUT_SECS, EXPORT_PREFIX, LOG_FILE};
+use crate::data::{is_protected, ANIM_KEYS, DEXOPT_TIMEOUT_SECS, EXPORT_PREFIX, LOG_FILE, SCREENSHOT_PREFIX};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Level {
@@ -31,6 +31,8 @@ pub enum JobKind {
     Debloat,
     Restore,
     Export,
+    Trim,
+    Screenshot,
 }
 
 #[derive(Clone, Default, Debug)]
@@ -196,9 +198,13 @@ pub fn debloat(adb: &Adb, rep: &Reporter, serial: &str, job: &DebloatJob, cancel
         ..Default::default()
     };
 
-    rep.log(Level::Info, "Gereksiz paketler temizleniyor... / Cleaning bloatware packages...");
+    if job.freeze_only {
+        rep.log(Level::Info, "Seçili paketler donduruluyor... / Freezing selected packages...");
+    } else {
+        rep.log(Level::Info, "Gereksiz paketler temizleniyor... / Cleaning bloatware packages...");
+    }
     let total = job.packages.len();
-    let (mut ok, mut fail) = (0usize, 0usize);
+    let (mut ok, mut fail, mut skipped) = (0usize, 0usize, job.skipped);
     let mut cancelled = false;
 
     for (i, pkg) in job.packages.iter().enumerate() {
@@ -208,20 +214,36 @@ pub fn debloat(adb: &Adb, rep: &Reporter, serial: &str, job: &DebloatJob, cancel
             break;
         }
         rep.progress(i, total);
+        if is_protected(pkg) {
+            rep.log(Level::Warn, format!("-> {pkg}  [KORUMALI/PROTECTED] atlandı"));
+            skipped += 1;
+            continue;
+        }
         if job.dry_run {
-            rep.log(Level::Warn, format!("-> {pkg}  [DENEME/DRY-RUN] kaldırılmadı"));
+            let note = if job.freeze_only { "dondurulmadı" } else { "kaldırılmadı" };
+            rep.log(Level::Warn, format!("-> {pkg}  [DENEME/DRY-RUN] {note}"));
             continue;
         }
         let o = if job.freeze_only {
-           adb.sh(serial, &["pm", "disable-user", "--user", "0", pkg])
+            adb.sh(serial, &["pm", "disable-user", "--user", "0", pkg])
         } else {
-           adb.sh(serial, &["pm", "uninstall", "-k", "--user", "0", pkg])
+            adb.sh(serial, &["pm", "uninstall", "-k", "--user", "0", pkg])
         };
-        if o.ok() && o.out.contains("Success") {
-            rep.log(Level::Ok, format!("-> {pkg}  [TAMAM/DONE]"));
-            backup.removed.push(pkg.clone());
-            if job.third_party.contains(pkg) {
-                backup.user_installed.push(pkg.clone());
+        let success = if job.freeze_only {
+            o.ok() && o.out.to_lowercase().contains("disabled")
+        } else {
+            o.ok() && o.out.contains("Success")
+        };
+        if success {
+            if job.freeze_only {
+                rep.log(Level::Ok, format!("-> {pkg}  [DONDURULDU/FROZEN]"));
+                backup.frozen.push(pkg.clone());
+            } else {
+                rep.log(Level::Ok, format!("-> {pkg}  [TAMAM/DONE]"));
+                backup.removed.push(pkg.clone());
+                if job.third_party.contains(pkg) {
+                    backup.user_installed.push(pkg.clone());
+                }
             }
             ok += 1;
         } else {
@@ -230,17 +252,19 @@ pub fn debloat(adb: &Adb, rep: &Reporter, serial: &str, job: &DebloatJob, cancel
         }
     }
     rep.progress(total, total);
+    let verb = if job.freeze_only { "donduruldu/frozen" } else { "kaldırıldı/removed" };
     rep.log(
         Level::Info,
-        format!("Özet / Summary: {ok} kaldırıldı/removed, {fail} hata/failed, {} atlandı/skipped.", job.skipped),
+        format!("Özet / Summary: {ok} {verb}, {fail} hata/failed, {skipped} atlandı/skipped."),
     );
 
     if job.dry_run {
         return !cancelled;
     }
 
-    // Yedek: iptal edilse bile kaldırılanlar için yazılır.
-    if !backup.removed.is_empty() {
+    let changed = !backup.removed.is_empty() || !backup.frozen.is_empty();
+    // Yedek: iptal edilse bile işlem görenler için yazılır.
+    if changed {
         match backup::save(&backup, &stamp()) {
             Ok(p) => rep.log(Level::Ok, format!("Yedek kaydedildi / Backup saved: {}", p.display())),
             Err(e) => rep.log(Level::Error, format!("Yedek yazılamadı / Backup failed: {e}")),
@@ -275,7 +299,7 @@ pub fn debloat(adb: &Adb, rep: &Reporter, serial: &str, job: &DebloatJob, cancel
         }
     }
 
-    if job.reboot && !dex_timed_out && !backup.removed.is_empty() {
+    if job.reboot && !dex_timed_out && changed {
         rep.log(Level::Warn, "Cihaz yeniden başlatılıyor... / Rebooting device...");
         adb.run(Some(serial), &["reboot"], Duration::from_secs(30));
     }
@@ -302,7 +326,7 @@ pub fn restore(adb: &Adb, rep: &Reporter, serial: &str, path: &std::path::Path, 
     }
 
     let user_installed: HashSet<&String> = data.user_installed.iter().collect();
-    let total = data.removed.len();
+    let total = data.removed.len() + data.frozen.len();
     let (mut ok, mut fail, mut manual) = (0, 0, 0);
     for (i, pkg) in data.removed.iter().enumerate() {
         if cancel.load(Ordering::Relaxed) {
@@ -317,6 +341,21 @@ pub fn restore(adb: &Adb, rep: &Reporter, serial: &str, path: &std::path::Path, 
         } else if user_installed.contains(pkg) {
             rep.log(Level::Warn, format!("-> {pkg}  [PLAY STORE] Sonradan yüklenmişti, Play Store'dan tekrar kurun / reinstall from Play Store"));
             manual += 1;
+        } else {
+            rep.log(Level::Error, format!("-> {pkg}  [HATA/FAIL] {}", o.last_line()));
+            fail += 1;
+        }
+    }
+    for (j, pkg) in data.frozen.iter().enumerate() {
+        if cancel.load(Ordering::Relaxed) {
+            rep.log(Level::Warn, "İptal edildi. / Cancelled.");
+            return false;
+        }
+        rep.progress(data.removed.len() + j, total);
+        let o = adb.sh(serial, &["pm", "enable", "--user", "0", pkg]);
+        if o.ok() && o.out.to_lowercase().contains("enabled") {
+            rep.log(Level::Ok, format!("-> {pkg}  [AÇILDI/ENABLED]"));
+            ok += 1;
         } else {
             rep.log(Level::Error, format!("-> {pkg}  [HATA/FAIL] {}", o.last_line()));
             fail += 1;
@@ -411,6 +450,66 @@ pub fn trim_caches(adb: &Adb, rep: &Reporter, serial: &str) -> bool {
     } else {
         rep.log(Level::Error, format!("Hata / Error: {}", o.last_line()));
         false
+    }
+}
+
+/// Android `input text` için metni güvenli POSIX tek tırnak biçimine çevirir.
+pub fn format_remote_text(raw: &str) -> String {
+    let cleaned: String = raw.chars().filter(|c| *c != '\r' && *c != '\n').collect();
+    let with_spaces = cleaned.replace(' ', "%s");
+    format!("'{}'", with_spaces.replace('\'', "'\\''"))
+}
+
+pub fn send_keyevent(adb: &Adb, rep: &Reporter, serial: &str, code: &str, label: &str) {
+    let o = adb.sh(serial, &["input", "keyevent", code]);
+    if !o.ok() {
+        rep.log(Level::Error, format!("Tuş hatası ({label}) / Key error: {}", o.last_line()));
+    }
+}
+
+pub fn send_text(adb: &Adb, rep: &Reporter, serial: &str, raw: &str) {
+    let trimmed = raw.trim_matches(['\r', '\n']);
+    if trimmed.is_empty() {
+        return;
+    }
+    let escaped = format_remote_text(trimmed);
+    let o = adb.sh(serial, &["input", "text", &escaped]);
+    if o.ok() {
+        rep.log(Level::Ok, "Metin gönderildi. / Text sent.");
+    } else {
+        rep.log(Level::Error, format!("Metin hatası / Text error: {}", o.last_line()));
+    }
+}
+
+pub fn screenshot(adb: &Adb, rep: &Reporter, serial: &str) -> bool {
+    rep.log(Level::Info, "Ekran görüntüsü alınıyor... / Taking screenshot...");
+    let png_magic = [0x89u8, b'P', b'N', b'G', b'\r', b'\n', 0x1a, b'\n'];
+    match adb.exec_out_bytes(serial, &["screencap", "-p"], Duration::from_secs(30)) {
+        Ok(bytes) if bytes.starts_with(&png_magic) => {
+            let path = format!("{SCREENSHOT_PREFIX}{}_{}.png", backup::file_safe(serial), stamp());
+            let kb = bytes.len() as f64 / 1024.0;
+            match std::fs::write(&path, bytes) {
+                Ok(()) => {
+                    rep.log(
+                        Level::Ok,
+                        format!("Ekran görüntüsü kaydedildi / Screenshot saved: {path} ({kb:.0} KB)"),
+                    );
+                    true
+                }
+                Err(e) => {
+                    rep.log(Level::Error, format!("Dosya yazılamadı / Could not write file: {e}"));
+                    false
+                }
+            }
+        }
+        Ok(_) => {
+            rep.log(Level::Error, "Geçersiz ekran görüntüsü verisi döndü. / Invalid PNG data returned.");
+            false
+        }
+        Err(e) => {
+            rep.log(Level::Error, format!("Ekran görüntüsü alınamadı / Screenshot failed: {e}"));
+            false
+        }
     }
 }
 
