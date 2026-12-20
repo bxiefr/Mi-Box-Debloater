@@ -3,6 +3,7 @@
 mod adb;
 mod backup;
 mod data;
+mod net;
 mod worker;
 
 use std::path::PathBuf;
@@ -55,6 +56,11 @@ struct App {
 
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
+    net_tx: Sender<net::NetMsg>,
+    net_rx: Receiver<net::NetMsg>,
+    update: Option<net::UpdateInfo>,
+    scanning_lan: bool,
+    lan_devices: Vec<String>,
     logs: Vec<LogLine>,
     autoscroll: bool,
 
@@ -105,6 +111,18 @@ impl App {
         });
 
         let (tx, rx) = channel();
+        let (net_tx, net_rx) = channel();
+        {
+            let tx = net_tx.clone();
+            let ctx = cc.egui_ctx.clone();
+            std::thread::spawn(move || {
+                if let Some(info) = net::check_update(env!("CARGO_PKG_VERSION")) {
+                    let _ = tx.send(net::NetMsg::UpdateFound(info));
+                    ctx.request_repaint();
+                }
+            });
+        }
+
         let adb = adb::locate_adb().map(|(p, bundled)| Adb::with_bundled(p, bundled));
         let mut app = Self {
             adb,
@@ -115,6 +133,11 @@ impl App {
             serial: None,
             tx,
             rx,
+            net_tx,
+            net_rx,
+            update: None,
+            scanning_lan: false,
+            lan_devices: Vec::new(),
             logs: Vec::new(),
             autoscroll: true,
             busy: None,
@@ -170,6 +193,28 @@ impl App {
     }
 
     // ------------------------------------------------------------ job starters
+
+    fn start_lan_scan(&mut self, ctx: &egui::Context) {
+        if self.scanning_lan {
+            return;
+        }
+        self.scanning_lan = true;
+        self.lan_devices.clear();
+        self.push_log(
+            Level::Dim,
+            self.t(
+                "Yerel ağ taranıyor (port 5555)...",
+                "Scanning local network (port 5555)...",
+            ),
+        );
+        let tx = self.net_tx.clone();
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let devices = net::scan_lan_adb();
+            let _ = tx.send(net::NetMsg::LanScanDone(devices));
+            ctx.request_repaint();
+        });
+    }
 
     fn start_connect(&mut self, ctx: &egui::Context) {
         let Some(adb) = self.adb.clone() else { return };
@@ -273,6 +318,30 @@ impl App {
                 }
             }
         }
+        while let Ok(msg) = self.net_rx.try_recv() {
+            match msg {
+                net::NetMsg::UpdateFound(info) => self.update = Some(info),
+                net::NetMsg::LanScanDone(devices) => {
+                    self.scanning_lan = false;
+                    let count = devices.len();
+                    self.lan_devices = devices;
+                    if count == 0 {
+                        self.push_log(
+                            Level::Dim,
+                            self.t(
+                                "Ağda 5555 portu açık cihaz bulunamadı.",
+                                "No device with port 5555 open found on LAN.",
+                            ),
+                        );
+                    } else {
+                        self.push_log(
+                            Level::Ok,
+                            format!("{} {count}", self.t("Bulunan cihaz sayısı:", "Devices found:")),
+                        );
+                    }
+                }
+            }
+        }
         if rescan && self.busy.is_none() {
             self.start_scan(ctx);
         }
@@ -290,6 +359,16 @@ impl App {
                 }
                 ui.heading("Mi Box Debloater");
                 ui.label(RichText::new(format!("v{}", env!("CARGO_PKG_VERSION"))).weak());
+                if let Some(u) = &self.update {
+                    let badge = format!("⬆ v{}", u.version);
+                    if ui
+                        .button(RichText::new(badge).color(Color32::from_rgb(90, 200, 120)))
+                        .on_hover_text(self.t("Yeni sürümü aç", "Open latest release"))
+                        .clicked()
+                    {
+                        ctx.open_url(egui::OpenUrl::new_tab(&u.url));
+                    }
+                }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let (label, next) = match self.lang {
                         Lang::Tr => ("EN", Lang::En),
@@ -318,11 +397,24 @@ impl App {
                         self.serial = None;
                         self.scan = None;
                     }
-                } else if (ui.add_enabled(!busy && self.adb.is_some(), egui::Button::new(self.t("Bağlan", "Connect"))).clicked()
-                    || (enter && !busy))
-                    && self.adb.is_some()
-                {
-                    self.start_connect(&ctx);
+                } else {
+                    if (ui.add_enabled(!busy && self.adb.is_some(), egui::Button::new(self.t("Bağlan", "Connect"))).clicked()
+                        || (enter && !busy))
+                        && self.adb.is_some()
+                    {
+                        self.start_connect(&ctx);
+                    }
+                    let scan_label = if self.scanning_lan {
+                        self.t("Taranıyor...", "Scanning...")
+                    } else {
+                        self.t("Ağda ara", "Scan LAN")
+                    };
+                    if ui
+                        .add_enabled(!busy && !self.scanning_lan && self.adb.is_some(), egui::Button::new(scan_label))
+                        .clicked()
+                    {
+                        self.start_lan_scan(&ctx);
+                    }
                 }
                 let (dot, text) = match (&self.serial, self.busy) {
                     (_, Some(JobKind::Connect)) => (Color32::YELLOW, self.t("bağlanıyor...", "connecting...").to_string()),
@@ -332,6 +424,21 @@ impl App {
                 ui.label(RichText::new("●").color(dot));
                 ui.label(text);
             });
+            if self.serial.is_none() && !self.lan_devices.is_empty() {
+                let mut picked = None;
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(self.t("Bulunan:", "Found:")).weak().small());
+                    for dev in &self.lan_devices {
+                        if ui.small_button(dev).clicked() {
+                            picked = Some(dev.clone());
+                        }
+                    }
+                });
+                if let Some(ip) = picked {
+                    self.ip = ip;
+                    self.start_connect(&ctx);
+                }
+            }
             ui.add_space(4.0);
         });
     }
