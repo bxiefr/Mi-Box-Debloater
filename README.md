@@ -1,13 +1,5 @@
 <img width="512" height="512" alt="logo" src="https://github.com/user-attachments/assets/df5cbc5c-ae15-4703-9751-b50fcd97082a" /><div align="center">
 
-![<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -3.125 40 40" width="512" height="512">
-  <rect x="-4" y="-3.125" width="40" height="40" fill="#FFFFFF" />
-  <rect x="2" y="5" width="28" height="18" rx="4.5" fill="#0E0F12" />
-  <rect x="7" y="10" width="7" height="4.5" rx="1.4" fill="#FF5C1A" />
-  <rect x="16" y="10" width="9" height="4.5" rx="1.4" fill="#F6F6F7" opacity=".32" />
-  <path d="M11 27.5h10" stroke="#0E0F12" stroke-width="2.5" stroke-linecap="round" />
-</svg>Uploading logo.svg…]()
-
 # Mi Box Debloater
 
 **Debloater & optimizer for Xiaomi Mi Box / Android TV, with a simple desktop GUI. Rust + egui, single binary.**
