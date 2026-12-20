@@ -1,5 +1,7 @@
 <div align="center">
 
+<img width="512" height="512" alt="logo" src="https://github.com/user-attachments/assets/df5cbc5c-ae15-4703-9751-b50fcd97082a" />
+
 # Mi Box Debloater
 
 **Xiaomi Mi Box / Android TV için basit masaüstü arayüzlü (GUI) debloater ve optimizer. Rust + egui, tek dosya.**
