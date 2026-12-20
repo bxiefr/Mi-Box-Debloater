@@ -251,7 +251,6 @@ impl App {
             selected_profile: None,
             profile_name: String::new(),
             remote_text: String::new(),
-            backups: backup::list_backups(),
             selected_backup: None,
             backup_preview: None,
             confirm: None,
@@ -648,9 +647,10 @@ impl App {
                 }
 
                 if !busy {
+                    let lang = self.lang;
                     ui.add(
                         egui::TextEdit::singleline(&mut self.device_label)
-                            .hint_text(self.t("Etiket (ör. Salon)", "Label"))
+                            .hint_text(lang.t("Etiket (ör. Salon)", "Label"))
                             .desired_width(105.0),
                     );
                     if ui.small_button(self.t("Kaydet", "Save")).clicked() && !self.ip.trim().is_empty() {
