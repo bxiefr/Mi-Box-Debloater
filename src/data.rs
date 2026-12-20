@@ -182,3 +182,6 @@ pub const DEXOPT_TIMEOUT_SECS: u64 = 1800;
 pub const BACKUP_PREFIX: &str = "mibox_backup_";
 pub const EXPORT_PREFIX: &str = "mibox_packages_";
 pub const LOG_FILE: &str = "mibox_debloater.log";
+pub const PROFILE_PREFIX: &str = "mibox_profile_";
+pub const SCREENSHOT_PREFIX: &str = "mibox_screenshot_";
+pub const DEVICES_FILE: &str = "mibox_devices.json";
