@@ -152,6 +152,31 @@ pub const ANIM_KEYS: &[&str] = &[
     "animator_duration_scale",
 ];
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Preset {
+    Light,       // Sadece güvenli (Risk::Safe)
+    Telemetry,   // Analytics + reklam/takip paketleri
+    MaxPerf,     // Safe + Dreamx + TalkBack + Dynsystem + Hotspot2
+}
+
+pub fn matches_preset(e: &Entry, preset: Preset) -> bool {
+    match preset {
+        Preset::Light => e.risk == Risk::Safe,
+        Preset::Telemetry => e.category == "Analytics" || e.pkg == "com.google.android.feedback",
+        Preset::MaxPerf => {
+            e.risk == Risk::Safe
+                || matches!(
+                    e.pkg,
+                    "com.google.android.apps.tv.dreamx"
+                        | "com.google.android.marvin.talkback"
+                        | "com.android.dynsystem"
+                        | "com.android.hotspot2.osulogin"
+                        | "com.android.ondevicepersonalization.services"
+                )
+        }
+    }
+}
+
 pub const DEFAULT_ADB_PORT: u16 = 5555;
 pub const DEXOPT_TIMEOUT_SECS: u64 = 1800;
 pub const BACKUP_PREFIX: &str = "mibox_backup_";
