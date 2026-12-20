@@ -6,8 +6,7 @@ mod data;
 mod net;
 mod worker;
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
@@ -133,41 +132,49 @@ fn save_ip_history(history: &[String]) {
     let _ = std::fs::write(IP_FILE, history.join("\n"));
 }
 
-fn adb_shell_quick(adb_path: &Path, serial: &str, cmd: &str) -> String {
-    let mut c = Command::new(adb_path);
-    c.args(["-s", serial, "shell", cmd]);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        c.creation_flags(0x0800_0000);
-    }
-    match c.output() {
-        Ok(out) if out.status.success() => String::from_utf8_lossy(&out.stdout).trim().to_string(),
-        _ => String::new(),
+fn format_kb(kb: f64) -> String {
+    if kb >= 1024.0 * 1024.0 {
+        format!("{:.1} GB", kb / (1024.0 * 1024.0))
+    } else if kb >= 1024.0 {
+        format!("{:.0} MB", kb / 1024.0)
+    } else {
+        format!("{kb:.0} KB")
     }
 }
 
-fn fetch_device_info(adb_path: &Path, serial: &str) -> DeviceInfo {
-    let model = adb_shell_quick(adb_path, serial, "getprop ro.product.model");
-    let android = adb_shell_quick(adb_path, serial, "getprop ro.build.version.release");
-    let df_out = adb_shell_quick(adb_path, serial, "df -h /data");
+fn fetch_device_info(adb: &Adb, serial: &str) -> DeviceInfo {
+    let model = adb.sh(serial, &["getprop", "ro.product.model"]);
+    let android = adb.sh(serial, &["getprop", "ro.build.version.release"]);
+    let df_out = adb.sh(serial, &["df", "-k", "/data"]);
 
-    let free_storage = df_out
-        .lines()
-        .last()
-        .and_then(|line| {
-            let cols: Vec<&str> = line.split_whitespace().collect();
-            // Tipik df -h çıktısı: Filesystem Size Used Avail Use% Mounted
-            cols.get(3).map(|avail| {
-                let total = cols.get(1).copied().unwrap_or("?");
-                format!("{avail} / {total}")
+    let free_storage = if df_out.ok() {
+        df_out
+            .out
+            .lines()
+            .skip(1) // başlık satırını atla
+            .find_map(|line| {
+                let cols: Vec<&str> = line.split_whitespace().collect();
+                // df -k çıktısı: Filesystem 1K-blocks Used Available Use% Mounted
+                let total_kb = cols.get(1)?.parse::<f64>().ok()?;
+                let avail_kb = cols.get(3)?.parse::<f64>().ok()?;
+                Some(format!("{} / {}", format_kb(avail_kb), format_kb(total_kb)))
             })
-        })
-        .unwrap_or_else(|| "?".to_string());
+            .unwrap_or_else(|| "?".to_string())
+    } else {
+        "?".to_string()
+    };
 
     DeviceInfo {
-        model: if model.is_empty() { "?".to_string() } else { model },
-        android: if android.is_empty() { "?".to_string() } else { android },
+        model: if model.ok() && !model.out.is_empty() {
+            model.out
+        } else {
+            "?".to_string()
+        },
+        android: if android.ok() && !android.out.is_empty() {
+            android.out
+        } else {
+            "?".to_string()
+        },
         free_storage,
     }
 }
@@ -314,12 +321,11 @@ impl App {
     }
 
     fn start_device_info_fetch(&self, serial: String, ctx: &egui::Context) {
-        let Some(adb) = &self.adb else { return };
-        let path = adb.path().to_path_buf();
+        let Some(adb) = self.adb.clone() else { return };
         let tx = self.info_tx.clone();
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let info = fetch_device_info(&path, &serial);
+            let info = fetch_device_info(&adb, &serial);
             let _ = tx.send(info);
             ctx.request_repaint();
         });
