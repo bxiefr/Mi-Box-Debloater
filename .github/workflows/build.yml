@@ -168,6 +168,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -187,3 +191,19 @@ jobs:
           prerelease: ${{ needs.version.outputs.prerelease == 'true' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Sync version back to Cargo.toml
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          perl -0pi -e 's/^version = "[^"]*"/version = "$ENV{VERSION}"/m' Cargo.toml
+          if git diff --quiet Cargo.toml; then
+            echo "Cargo.toml zaten $VERSION sürümünde."
+            exit 0
+          fi
+          git add Cargo.toml
+          git commit -m "chore: bump version to v${VERSION} [skip ci]"
+          git push origin "HEAD:${BRANCH}"
