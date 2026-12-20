@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi Box Debloater — Clean Up Your Xiaomi Mi Box</title>
-<meta name="description" content="Remove Mi TV+, Mi Music, analytics services and other preinstalled apps from your Xiaomi Mi Box on Windows, Linux, and macOS. Automatic backup and restore included.">
+<meta name="description" content="Remove or freeze preinstalled apps, use presets and JSON profiles, control your TV, and take PNG screenshots on Windows, Linux, and macOS. Automatic backup and restore included.">
 <meta name="theme-color" content="#F6F6F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090B" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Mi Box Debloater">
-<meta property="og:description" content="Get the junk off your Mi Box on Windows, Linux, and macOS, with automatic backup before every change.">
+<meta property="og:description" content="Clean or freeze Mi Box bloatware, save JSON profiles, control your TV remotely, and back up automatically before every change.">
 <meta property="og:url" content="https://github.com/bxiefr/Mi-Box-Debloater">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='5' width='28' height='18' rx='4' fill='%230E0F12'/%3E%3Crect x='7' y='10' width='7' height='4.5' rx='1.4' fill='%23FF5C1A'/%3E%3Crect x='16' y='10' width='9' height='4.5' rx='1.4' fill='%23FFFFFF' opacity='.28'/%3E%3Cpath d='M11 27.5h10' stroke='%230E0F12' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,10 +18,17 @@
 <script>
 (function(){
   try{
+    var d = document.documentElement;
     var t = localStorage.getItem("theme");
-    if(t === "dark" || t === "light"){
-      document.documentElement.setAttribute("data-theme", t);
-    }
+    if(t === "dark" || t === "light") d.setAttribute("data-theme", t);
+    var m = new Date().getMonth();
+    var x = localStorage.getItem("xmas");
+    if(x !== "on" && x !== "off") x = (m === 11 || m === 0) ? "on" : "off";
+    d.setAttribute("data-xmas", x);
+    var l = localStorage.getItem("xmas_lights");
+    d.setAttribute("data-xmas-lights", l === "off" ? "off" : "on");
+    var s = localStorage.getItem("xmas_snow");
+    d.setAttribute("data-xmas-snow", s === "off" ? "off" : "on");
   }catch(e){}
 })();
 </script>
@@ -44,6 +51,11 @@
   --accent-text:#C2410C;
   --safe-soft:rgba(16,185,129,.12);
   --safe-text:#047857;
+  --ice-soft:rgba(56,189,248,.14);
+  --ice-text:#0369A1;
+  --fest-red:#E11D48;
+  --fest-green:#059669;
+  --fest-gold:#D97706;
   --focus:#2563EB;
   --bezel:#15171C;
   --bezel-edge:rgba(255,255,255,.12);
@@ -81,6 +93,11 @@
     --accent-text:#FF8F5C;
     --safe-soft:rgba(52,211,153,.14);
     --safe-text:#6EE7B7;
+    --ice-soft:rgba(56,189,248,.16);
+    --ice-text:#7DD3FC;
+    --fest-red:#FB7185;
+    --fest-green:#34D399;
+    --fest-gold:#FBBF24;
     --focus:#60A5FA;
     --bezel:#1A1B21;
     --bezel-edge:rgba(255,255,255,.10);
@@ -112,6 +129,11 @@
   --accent-text:#FF8F5C;
   --safe-soft:rgba(52,211,153,.14);
   --safe-text:#6EE7B7;
+  --ice-soft:rgba(56,189,248,.16);
+  --ice-text:#7DD3FC;
+  --fest-red:#FB7185;
+  --fest-green:#34D399;
+  --fest-gold:#FBBF24;
   --focus:#60A5FA;
   --bezel:#1A1B21;
   --bezel-edge:rgba(255,255,255,.10);
@@ -138,6 +160,7 @@ body{
   text-rendering:optimizeLegibility;
   -webkit-font-smoothing:antialiased;
   transition:background-color .2s ease,color .2s ease;
+  overflow-x:clip;
 }
 img,svg{display:block;max-width:100%}
 a{color:inherit;text-underline-offset:.22em}
@@ -145,13 +168,36 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 :focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:8px}
 
 .skip{
-  position:absolute;left:12px;top:-60px;z-index:100;
+  position:absolute;left:12px;top:-60px;z-index:120;
   background:var(--ink);color:var(--bg);padding:10px 16px;
   border-radius:10px;text-decoration:none;font-weight:600;
 }
 .skip:focus{top:12px}
 
 .container{width:min(1140px,100% - 36px);margin-inline:auto}
+
+/* Scroll Progress */
+.scroll-progress{
+  position:fixed;top:0;left:0;z-index:90;
+  height:2.5px;width:0;pointer-events:none;
+  background:var(--accent);
+  transition:width .06s linear;
+}
+:root[data-xmas="on"] .scroll-progress{
+  background:linear-gradient(90deg,#EF4444,#FBBF24,#10B981,#38BDF8,#EF4444);
+  background-size:200% 100%;
+  animation:fest-slide 6s linear infinite;
+}
+@keyframes fest-slide{
+  to{background-position:200% 0}
+}
+
+/* Snowfall Canvas */
+.snow-canvas{
+  position:fixed;inset:0;width:100%;height:100%;
+  pointer-events:none;z-index:45;display:none;
+}
+:root[data-xmas="on"][data-xmas-snow="on"] .snow-canvas{display:block}
 
 /* Nav */
 .nav{
@@ -161,12 +207,21 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   -webkit-backdrop-filter:blur(16px);
   border-bottom:1px solid var(--line);
 }
-.nav__row{display:flex;align-items:center;gap:16px;height:64px}
+.nav__row{display:flex;align-items:center;gap:14px;height:64px}
 .brand{
+  position:relative;
   display:inline-flex;align-items:center;gap:10px;
   font-weight:700;font-size:15.5px;letter-spacing:-.02em;
   text-decoration:none;white-space:nowrap;
 }
+.brand__logo{position:relative;width:26px;height:26px;flex:none}
+.brand__hat{
+  display:none;position:absolute;top:-10px;left:-7px;
+  width:20px;height:20px;pointer-events:none;
+  transform:rotate(-16deg);
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));
+}
+:root[data-xmas="on"] .brand__hat{display:block}
 .brand__tag{
   display:inline-flex;align-items:center;gap:4px;
   font-family:var(--mono);font-size:10.5px;font-weight:600;
@@ -200,13 +255,31 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 }
 
 .icon-btn{
+  position:relative;
   display:inline-flex;align-items:center;justify-content:center;
   width:34px;height:34px;border-radius:10px;
   border:1px solid var(--line);background:var(--surface);
   color:var(--ink-2);cursor:pointer;
-  transition:color .15s ease,border-color .15s ease,background-color .15s ease;
+  transition:color .15s ease,border-color .15s ease,background-color .15s ease,box-shadow .15s ease;
 }
 .icon-btn:hover{color:var(--ink);border-color:var(--line-strong)}
+.xmas-nav-btn[aria-pressed="true"]{
+  color:var(--fest-red);
+  border-color:color-mix(in srgb,var(--fest-red) 45%,var(--line));
+  background:color-mix(in srgb,var(--fest-red) 10%,var(--surface));
+  box-shadow:0 0 12px -4px color-mix(in srgb,var(--fest-red) 60%,transparent);
+}
+.xmas-nav-dot{
+  position:absolute;top:5px;right:5px;
+  width:6px;height:6px;border-radius:50%;
+  background:var(--ink-3);opacity:.45;
+  transition:background-color .2s ease,opacity .2s ease,box-shadow .2s ease;
+}
+.xmas-nav-btn[aria-pressed="true"] .xmas-nav-dot{
+  background:#10B981;opacity:1;
+  box-shadow:0 0 6px #10B981;
+}
+
 .theme-sun{display:none}
 .theme-moon{display:block}
 @media (prefers-color-scheme:dark){
@@ -216,10 +289,112 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 :root[data-theme="dark"] .theme-sun{display:block}
 :root[data-theme="dark"] .theme-moon{display:none}
 
+/* Hanging LED String Lights */
+.xmas-lights{
+  display:none;
+  position:absolute;left:0;right:0;top:100%;
+  height:30px;overflow:hidden;pointer-events:none;
+}
+:root[data-xmas="on"][data-xmas-lights="on"] .xmas-lights{display:block}
+.xmas-wire{
+  position:absolute;inset:0;width:100%;height:14px;
+  display:block;
+}
+.xmas-wire path{
+  fill:none;stroke:#2B313B;stroke-width:1.4;opacity:.75;
+}
+:root[data-theme="dark"] .xmas-wire path{stroke:#4B5563;opacity:.85}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .xmas-wire path{stroke:#4B5563;opacity:.85}
+}
+.xmas-bulbs{
+  position:absolute;inset:0;display:flex;justify-content:space-around;
+  align-items:flex-start;padding:0 6px;
+}
+.bulb{
+  --bc:#FF4D6D;
+  position:relative;display:flex;flex-direction:column;align-items:center;
+  margin-top:var(--drop, 4px);
+  transform-origin:top center;
+  animation:bulb-sway var(--sd, 4s) ease-in-out infinite alternate;
+  animation-delay:var(--dl, 0s);
+}
+.bulb::before{
+  content:"";width:5px;height:4px;border-radius:1.5px 1.5px 0 0;
+  background:#232730;
+}
+.bulb::after{
+  content:"";width:9px;height:13px;
+  border-radius:45% 45% 50% 50% / 38% 38% 62% 62%;
+  background:radial-gradient(circle at 38% 35%, #FFFFFF 0%, var(--bc) 42%, color-mix(in srgb,var(--bc) 75%,#000) 100%);
+  box-shadow:0 2px 10px 1px var(--bc), 0 0 18px 2px color-mix(in srgb,var(--bc) 55%,transparent);
+  animation:bulb-twinkle var(--td, 2.2s) ease-in-out infinite;
+  animation-delay:var(--dl, 0s);
+}
+@keyframes bulb-twinkle{
+  0%,100%{opacity:1;filter:brightness(1.08);box-shadow:0 2px 11px 2px var(--bc),0 0 20px 3px color-mix(in srgb,var(--bc) 62%,transparent)}
+  50%{opacity:.58;filter:brightness(.82);box-shadow:0 1px 5px 0 color-mix(in srgb,var(--bc) 55%,transparent)}
+}
+@keyframes bulb-sway{
+  from{transform:rotate(-3deg)}
+  to{transform:rotate(3deg)}
+}
+
+/* Festive Floating Micro-Dock */
+.xmas-dock{
+  display:none;
+  position:fixed;right:14px;bottom:14px;z-index:60;
+  align-items:center;gap:5px;
+  padding:5px 7px 5px 11px;
+  border-radius:999px;
+  background:color-mix(in srgb,var(--surface) 88%,transparent);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--line-strong);
+  box-shadow:0 10px 28px -10px rgba(0,0,0,.35);
+  font-size:12px;font-weight:600;
+}
+:root[data-xmas="on"] .xmas-dock{display:inline-flex}
+.xmas-dock__yr{
+  font-family:var(--mono);font-size:11px;font-weight:700;
+  color:var(--fest-red);margin-right:2px;letter-spacing:.03em;
+}
+.xmas-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  border:1px solid var(--line);
+  background:var(--surface-2);color:var(--ink-2);
+  padding:4px 9px;border-radius:999px;
+  font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;
+  transition:background-color .15s ease,color .15s ease,border-color .15s ease;
+}
+.xmas-pill i{
+  width:6px;height:6px;border-radius:50%;background:var(--ink-3);opacity:.5;
+}
+.xmas-pill[aria-pressed="true"]{
+  color:var(--ink);
+  border-color:color-mix(in srgb,var(--fest-green) 45%,var(--line));
+  background:color-mix(in srgb,var(--fest-green) 14%,var(--surface));
+}
+.xmas-pill[aria-pressed="true"] i{
+  background:var(--fest-gold);opacity:1;
+  box-shadow:0 0 7px var(--fest-gold);
+}
+.xmas-pill[data-snow][aria-pressed="true"] i{
+  background:#38BDF8;box-shadow:0 0 7px #38BDF8;
+}
+.xmas-close{
+  border:0;background:transparent;color:var(--ink-3);
+  width:22px;height:22px;border-radius:50%;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:15px;line-height:1;
+}
+.xmas-close:hover{background:var(--surface-2);color:var(--ink)}
+
 @media (min-width:860px){.nav__links{display:flex}}
 @media (max-width:600px){
   .brand__tag{display:none}
   .nav__end .btn--star{display:none}
+  .xmas-dock{right:10px;bottom:10px}
 }
 
 /* Buttons */
@@ -254,7 +429,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 /* Hero */
 .hero{
   position:relative;overflow:hidden;
-  padding:clamp(48px,7vw,92px) 0 clamp(40px,6vw,72px);
+  padding:clamp(54px,7.5vw,98px) 0 clamp(40px,6vw,72px);
 }
 .hero::before{
   content:"";position:absolute;inset:0;pointer-events:none;
@@ -263,8 +438,15 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   -webkit-mask-image:radial-gradient(ellipse 80% 65% at 50% 0%,#000 35%,transparent 100%);
   mask-image:radial-gradient(ellipse 80% 65% at 50% 0%,#000 35%,transparent 100%);
 }
+:root[data-xmas="on"] .hero::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 46% 36% at 15% 6%, rgba(239,68,68,.11), transparent 72%),
+    radial-gradient(ellipse 46% 36% at 85% 6%, rgba(16,185,129,.11), transparent 72%),
+    radial-gradient(ellipse 42% 28% at 50% 12%, rgba(251,191,36,.08), transparent 72%);
+}
 .hero__center{
-  position:relative;text-align:center;
+  position:relative;z-index:1;text-align:center;
   display:flex;flex-direction:column;align-items:center;
 }
 .status-pill{
@@ -284,6 +466,14 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 }
 .status-pill strong{color:var(--ink);font-weight:600}
 .status-sep{color:var(--line-strong)}
+.xmas-greet{
+  display:none;align-items:center;gap:5px;
+  padding:2px 8px;border-radius:999px;
+  background:linear-gradient(135deg, rgba(239,68,68,.16), rgba(16,185,129,.16));
+  border:1px solid color-mix(in srgb,var(--fest-gold) 35%,transparent);
+  color:var(--fest-gold);font-weight:700;font-size:11px;
+}
+:root[data-xmas="on"] .xmas-greet{display:inline-flex}
 
 .hero h1{
   margin:0;
@@ -292,11 +482,11 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   line-height:1.02;
   letter-spacing:-.042em;
   text-wrap:balance;
-  max-width:15ch;
+  max-width:16ch;
 }
 .hero__sub{
   margin:20px 0 0;
-  max-width:56ch;
+  max-width:58ch;
   font-size:clamp(16px,1.4vw,18.5px);
   line-height:1.6;
   color:var(--ink-2);
@@ -345,11 +535,42 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   padding:clamp(14px,2.4vw,24px);
   box-shadow:var(--shadow-md);
 }
+.tv-wrap{position:relative;z-index:1}
+:root[data-xmas="on"][data-xmas-lights="on"] .tv-wrap::before{
+  content:"";position:absolute;inset:-8px;border-radius:26px;z-index:-1;
+  background:linear-gradient(125deg,
+    rgba(239,68,68,.55),
+    rgba(251,191,36,.52),
+    rgba(16,185,129,.55),
+    rgba(56,189,248,.52),
+    rgba(239,68,68,.55));
+  background-size:300% 300%;
+  filter:blur(20px);opacity:.48;
+  animation:tv-ambient 9s ease-in-out infinite alternate;
+}
+@keyframes tv-ambient{
+  0%{background-position:0% 50%;opacity:.42}
+  50%{background-position:100% 50%;opacity:.58}
+  100%{background-position:0% 50%;opacity:.42}
+}
 .tv-frame{
+  position:relative;
   background:var(--bezel);
   padding:clamp(8px,1.4vw,14px);
   border-radius:clamp(14px,2vw,20px);
   box-shadow:inset 0 1px 0 var(--bezel-edge),var(--shadow-hw);
+}
+.tv-bezel-leds{
+  display:none;position:absolute;top:5px;left:22px;right:22px;
+  height:4px;justify-content:space-between;pointer-events:none;
+}
+:root[data-xmas="on"][data-xmas-lights="on"] .tv-bezel-leds{display:flex}
+.tv-bezel-leds i{
+  width:4px;height:4px;border-radius:50%;
+  background:var(--bc);
+  box-shadow:0 0 6px var(--bc),0 0 10px var(--bc);
+  animation:bulb-twinkle 2.4s ease-in-out infinite;
+  animation-delay:var(--dl,0s);
 }
 .tv-screen{
   container-type:inline-size;
@@ -389,10 +610,18 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   font-size:max(9px,1.95cqw);
   font-weight:600;letter-spacing:-.01em;
   line-height:1.1;color:#fff;min-width:0;
+  transition:opacity .25s ease,filter .25s ease,border-color .25s ease;
 }
 .tile[data-b="1"]::after{
   content:"";flex:none;width:.8cqw;height:.8cqw;min-width:5px;min-height:5px;
   border-radius:50%;background:rgba(255,255,255,.32);align-self:flex-start;
+}
+.tile.is-frozen{
+  opacity:.34;filter:grayscale(.85) brightness(.85);
+  border:1px dashed rgba(125,211,252,.7);
+}
+.tile.is-frozen::after{
+  background:#7DD3FC;box-shadow:0 0 6px #7DD3FC;
 }
 .tile[hidden]{display:none}
 .tv-status{
@@ -402,6 +631,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 }
 .tv-status b{color:#FFFFFF;font-weight:600}
 .tv-dot{width:1.15cqw;height:1.15cqw;min-width:7px;min-height:7px;border-radius:50%;background:var(--accent)}
+.tv-dot.is-ice{background:#38BDF8;box-shadow:0 0 8px rgba(56,189,248,.65)}
 
 .stage-bar{
   margin-top:16px;padding-top:16px;
@@ -412,6 +642,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 .stage-bar__info{display:flex;flex-direction:column;gap:2px}
 .stage-bar__title{font-weight:600;font-size:14.5px;color:var(--ink)}
 .stage-bar__sub{font-size:13px;color:var(--ink-2)}
+.stage-bar__actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .ok{
   display:inline-flex;align-items:center;gap:8px;
   height:42px;padding:0 20px;border-radius:999px;
@@ -423,6 +654,11 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 }
 .ok:hover{background:var(--accent-hover)}
 .ok:active{transform:scale(.97)}
+.ok.is-freeze{
+  background:#0284C7;color:#FFFFFF;
+  box-shadow:0 6px 18px -6px rgba(2,132,199,.65);
+}
+.ok.is-freeze:hover{background:#0369A1}
 .ok.is-hint{animation:ring 1.8s ease-out 3}
 @keyframes ring{
   0%{box-shadow:0 6px 18px -6px rgba(255,92,26,.65),0 0 0 0 rgba(255,92,26,.45)}
@@ -482,6 +718,10 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   font-size:16.5px;color:var(--ink-2);line-height:1.6;
 }
 
+/* Reveal Animation */
+.reveal-ready{opacity:0;transform:translateY(14px);transition:opacity .45s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+.reveal-ready.is-in{opacity:1;transform:none}
+
 /* 3-Step Cards */
 .steps{
   list-style:none;margin:36px 0 0;padding:0;
@@ -496,9 +736,9 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   border-radius:var(--r-md);
   padding:24px;
   display:flex;flex-direction:column;gap:12px;
-  transition:border-color .15s ease;
+  transition:border-color .15s ease,transform .18s ease,opacity .45s ease;
 }
-.steps li:hover{border-color:var(--line-strong)}
+.steps li:hover{border-color:var(--line-strong);transform:translateY(-2px)}
 .step-num{
   display:inline-flex;align-items:center;justify-content:center;
   width:32px;height:32px;border-radius:9px;
@@ -521,9 +761,10 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   border-radius:var(--r-md);
   padding:22px;
   display:flex;flex-direction:column;gap:10px;
-  transition:border-color .15s ease,transform .15s ease;
+  transition:border-color .15s ease,transform .18s ease,box-shadow .18s ease,opacity .45s ease;
 }
-.card:hover{border-color:var(--line-strong)}
+.card:hover{border-color:var(--line-strong);transform:translateY(-2px);box-shadow:var(--shadow-sm)}
+:root[data-xmas="on"] .card:hover{border-color:color-mix(in srgb,var(--fest-gold) 45%,var(--line-strong))}
 .card--wide{
   background:linear-gradient(180deg,var(--surface) 0%,var(--surface-2) 160%);
 }
@@ -539,8 +780,20 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   border-color:color-mix(in srgb,var(--accent) 22%,transparent);
   color:var(--accent-text);
 }
+.card__icon--ice{
+  background:var(--ice-soft);
+  border-color:color-mix(in srgb,#38BDF8 28%,transparent);
+  color:var(--ice-text);
+}
 .card h3{margin:4px 0 0;font-size:16.5px;font-weight:680;letter-spacing:-.018em}
 .card p{margin:0;font-size:14px;color:var(--ink-2);line-height:1.58}
+.card__head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tag-new{
+  font-family:var(--mono);font-size:10px;font-weight:600;
+  text-transform:uppercase;letter-spacing:.05em;
+  padding:2px 7px;border-radius:999px;
+  background:var(--safe-soft);color:var(--safe-text);
+}
 .migrate-row{
   margin-top:auto;padding-top:12px;
   display:flex;flex-wrap:wrap;align-items:center;gap:8px;
@@ -666,6 +919,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   border:1px solid var(--line);
   border-radius:var(--r-md);
   padding:26px;
+  transition:opacity .45s ease,transform .45s cubic-bezier(.2,.8,.2,1);
 }
 .safe-card h3{margin:0 0 12px;font-size:16px;font-weight:700;letter-spacing:-.015em}
 .safe-card p{margin:0 0 14px;font-size:14.5px;color:var(--ink-2);line-height:1.65}
@@ -697,10 +951,15 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2);
 }
 .cmd-inline{
-  display:block;margin-top:14px;padding:12px 14px;
+  display:block;margin-top:10px;padding:11px 14px;
   background:var(--term);border:1px solid var(--term-line);
   border-radius:var(--r-sm);
-  font-family:var(--mono);font-size:13px;color:#E5EBF5;overflow-x:auto;
+  font-family:var(--mono);font-size:12.5px;color:#E5EBF5;overflow-x:auto;
+}
+.cmd-label{
+  margin:14px 0 0;
+  font-family:var(--mono);font-size:11.5px;font-weight:500;
+  color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em;
 }
 
 /* Package Explorer */
@@ -844,6 +1103,12 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   text-align:center;
   display:flex;flex-direction:column;align-items:center;
 }
+:root[data-xmas="on"] .cta-card{
+  background:
+    radial-gradient(ellipse 55% 65% at 20% 0%, rgba(239,68,68,.12), transparent 68%),
+    radial-gradient(ellipse 55% 65% at 80% 0%, rgba(16,185,129,.12), transparent 68%),
+    var(--surface);
+}
 .cta-card h2{max-width:18ch;margin:0}
 .cta-card .lead{margin:14px 0 0;max-width:48ch}
 .cta-card .hero__cta{margin-top:28px}
@@ -851,7 +1116,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 /* Footer */
 .foot{
   border-top:1px solid var(--line);
-  padding:28px 0 44px;
+  padding:28px 0 56px;
   color:var(--ink-3);font-size:13px;
 }
 .foot__row{display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:space-between;align-items:center}
@@ -862,23 +1127,35 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  body,.btn,.ok,.faq summary::after,.card,.steps li{transition:none}
-  .ok.is-hint{animation:none}
+  body,.btn,.ok,.faq summary::after,.card,.steps li,.reveal-ready,.tile{transition:none}
+  .ok.is-hint,.bulb,.bulb::after,.tv-bezel-leds i,.scroll-progress{animation:none}
+  :root[data-xmas="on"][data-xmas-lights="on"] .tv-wrap::before{animation:none}
+  .snow-canvas{display:none !important}
+  .reveal-ready{opacity:1;transform:none}
 }
 </style>
 </head>
 <body>
+<div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+<canvas class="snow-canvas" id="snow-canvas" aria-hidden="true"></canvas>
 <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
 
 <header class="nav">
   <div class="container nav__row">
     <a class="brand" href="#top" aria-label="Mi Box Debloater">
-      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
-        <rect x="2" y="5" width="28" height="18" rx="4.5" fill="var(--ink)"/>
-        <rect x="7" y="10" width="7" height="4.5" rx="1.4" fill="var(--accent)"/>
-        <rect x="16" y="10" width="9" height="4.5" rx="1.4" fill="var(--bg)" opacity=".32"/>
-        <path d="M11 27.5h10" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
-      </svg>
+      <span class="brand__logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="26" height="26">
+          <rect x="2" y="5" width="28" height="18" rx="4.5" fill="var(--ink)"/>
+          <rect x="7" y="10" width="7" height="4.5" rx="1.4" fill="var(--accent)"/>
+          <rect x="16" y="10" width="9" height="4.5" rx="1.4" fill="var(--bg)" opacity=".32"/>
+          <path d="M11 27.5h10" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+        <svg class="brand__hat" viewBox="0 0 24 24">
+          <path d="M3 16 C4 9, 10 4, 18 7 C19.5 7.5, 20.5 9.5, 19.5 11 C18 9.8, 15.5 9.5, 14 11.5 L15 16 Z" fill="#E11D48"/>
+          <rect x="2" y="15" width="14" height="3.6" rx="1.8" fill="#F8FAFC"/>
+          <circle cx="20.5" cy="11.5" r="2.2" fill="#F8FAFC"/>
+        </svg>
+      </span>
       <span>Mi Box Debloater</span>
       <span class="brand__tag">
         <svg viewBox="0 0 106 106" width="13" height="13" aria-hidden="true">
@@ -918,7 +1195,13 @@ code,kbd{font-family:var(--mono);font-size:.86em}
         <button type="button" data-lang="en" aria-pressed="true">EN</button>
         <button type="button" data-lang="tr" aria-pressed="false">TR</button>
       </div>
-      <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme">
+      <button type="button" class="icon-btn xmas-nav-btn" id="xmas-toggle" aria-pressed="false" aria-label="Toggle New Year theme" data-i18n-title="xmas_toggle">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2v20M4.93 6.5l14.14 11M19.07 6.5L4.93 17.5M10 4l2 2 2-2M10 20l2-2 2 2M4 12h16"/>
+        </svg>
+        <span class="xmas-nav-dot" aria-hidden="true"></span>
+      </button>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme" data-i18n-title="theme_toggle">
         <svg class="theme-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         <svg class="theme-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
       </button>
@@ -929,7 +1212,15 @@ code,kbd{font-family:var(--mono);font-size:.86em}
       </a>
     </div>
   </div>
+  <div class="xmas-lights" id="xmas-lights" aria-hidden="true"></div>
 </header>
+
+<div class="xmas-dock" id="xmas-dock" role="group" aria-label="New Year theme controls">
+  <span class="xmas-dock__yr">2027</span>
+  <button type="button" class="xmas-pill" id="toggle-lights" aria-pressed="true"><i></i><span data-i18n="xmas_leds">LEDs</span></button>
+  <button type="button" class="xmas-pill" id="toggle-snow" data-snow aria-pressed="true"><i></i><span data-i18n="xmas_snow">Snow</span></button>
+  <button type="button" class="xmas-close" id="close-xmas" aria-label="Disable New Year theme">×</button>
+</div>
 
 <main id="main">
   <section class="hero" id="top">
@@ -941,10 +1232,11 @@ code,kbd{font-family:var(--mono);font-size:.86em}
         <span>Windows · Linux · macOS</span>
         <span class="status-sep" data-version-sep hidden>·</span>
         <a data-version-badge href="https://github.com/bxiefr/Mi-Box-Debloater/releases/latest" target="_blank" rel="noopener" hidden></a>
+        <span class="xmas-greet" data-i18n="xmas_greet">Happy New Year 2027</span>
       </div>
 
       <h1 data-i18n="h1">Get the junk off your Mi Box.</h1>
-      <p class="hero__sub" data-i18n="sub">Remove Mi TV+, Mi Music, analytics services and other preinstalled apps in minutes. A fast, lightweight app for Windows, Linux, and macOS — with automatic backup before every change.</p>
+      <p class="hero__sub" data-i18n="sub">Remove or freeze Mi TV+, Mi Music, analytics services and other preinstalled apps in minutes. Includes presets, JSON profiles, live RAM stats, a built-in remote control, PNG screenshots, and automatic backups.</p>
 
       <div class="dl-dock">
         <div class="os-seg" role="group" aria-label="Operating system">
@@ -978,18 +1270,21 @@ code,kbd{font-family:var(--mono);font-size:.86em}
       </div>
 
       <div class="stage-card" role="group" aria-labelledby="demo-label">
-        <div class="tv-frame">
-          <div class="tv-screen">
-            <div class="tv-ui" aria-hidden="true">
-              <div class="tv-top">
-                <div class="tv-top-left">
-                  <span class="tv-title" data-i18n="tv_home">Home</span>
-                  <span class="tv-count" id="tv-count"></span>
+        <div class="tv-wrap">
+          <div class="tv-frame">
+            <div class="tv-bezel-leds" id="tv-leds" aria-hidden="true"></div>
+            <div class="tv-screen">
+              <div class="tv-ui" aria-hidden="true">
+                <div class="tv-top">
+                  <div class="tv-top-left">
+                    <span class="tv-title" data-i18n="tv_home">Home</span>
+                    <span class="tv-count" id="tv-count"></span>
+                  </div>
+                  <span class="tv-badge">Mi Box · RAM 932/1915 MB</span>
                 </div>
-                <span class="tv-badge">Mi Box</span>
+                <div class="tv-grid" id="tv-grid"></div>
+                <div class="tv-status"><span class="tv-dot" id="tv-dot"></span><span id="tv-status"></span></div>
               </div>
-              <div class="tv-grid" id="tv-grid"></div>
-              <div class="tv-status"><span class="tv-dot"></span><span id="tv-status"></span></div>
             </div>
           </div>
         </div>
@@ -998,7 +1293,13 @@ code,kbd{font-family:var(--mono);font-size:.86em}
             <span class="stage-bar__title" id="demo-label" data-i18n="demo_label">Try it on a Mi Box home screen</span>
             <span class="stage-bar__sub" id="demo-hint" aria-live="polite"></span>
           </div>
-          <button class="ok is-hint" id="ok" type="button" aria-describedby="demo-hint"></button>
+          <div class="stage-bar__actions">
+            <div class="seg" role="group" aria-label="Demo action mode">
+              <button type="button" data-dmode="remove" aria-pressed="true" data-i18n="demo_mode_rm">Remove</button>
+              <button type="button" data-dmode="freeze" aria-pressed="false" data-i18n="demo_mode_fr">Freeze</button>
+            </div>
+            <button class="ok is-hint" id="ok" type="button" aria-describedby="demo-hint"></button>
+          </div>
         </div>
       </div>
 
@@ -1014,14 +1315,14 @@ code,kbd{font-family:var(--mono);font-size:.86em}
           <div class="spec-desc" id="spec-pkgs-d"></div>
         </div>
         <div class="spec-item">
-          <div class="spec-label" data-i18n="sp3_l">Safety</div>
-          <div class="spec-val" data-i18n="sp3_v">JSON Backup</div>
-          <div class="spec-desc" data-i18n="sp3_d">Saved before removal</div>
+          <div class="spec-label" data-i18n="sp3_l">Modes</div>
+          <div class="spec-val" data-i18n="sp3_v">Remove / Freeze</div>
+          <div class="spec-desc" data-i18n="sp3_d">JSON backup + pm enable</div>
         </div>
         <div class="spec-item">
-          <div class="spec-label" data-i18n="sp4_l">License</div>
-          <div class="spec-val" id="spec-lic-v">MIT · Open</div>
-          <div class="spec-desc" data-i18n="sp4_d">Public GitHub builds</div>
+          <div class="spec-label" data-i18n="sp4_l">Tools</div>
+          <div class="spec-val" data-i18n="sp4_v">Remote + PNG</div>
+          <div class="spec-desc" data-i18n="sp4_d">Presets, profiles, RAM</div>
         </div>
       </div>
     </div>
@@ -1040,12 +1341,12 @@ code,kbd{font-family:var(--mono);font-size:.86em}
         <li>
           <span class="step-num">02</span>
           <h3 data-i18n="s2_h">Run on Windows, Linux, or macOS</h3>
-          <p data-i18n="s2_p">Download the native binary for your OS on the same network, pick your language, and enter the Mi Box IP address. Accept the debugging prompt that appears on your TV the first time.</p>
+          <p data-i18n="s2_p">Launch the app on the same network, label your Mi Box IP (saved to mibox_devices.json), and connect. Live model, Android version, /data free space, and RAM stats appear immediately.</p>
         </li>
         <li>
           <span class="step-num">03</span>
-          <h3 data-i18n="s3_h">Review the list and confirm</h3>
-          <p data-i18n="s3_p">Inspect every package before anything changes. Confirm, and the tool removes them, saves a JSON backup, and shortens the interface animations.</p>
+          <h3 data-i18n="s3_h">Pick a preset, review, and apply</h3>
+          <p data-i18n="s3_p">Use Light, Telemetry, or Max Perf presets, load a JSON profile, or select manually. Choose Remove or Freeze — every change writes a JSON backup before running.</p>
         </li>
       </ol>
     </div>
@@ -1055,7 +1356,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
     <div class="container">
       <div class="eyebrow" data-i18n="feat_eye">Architecture</div>
       <h2 data-i18n="feat_h">Careful by design</h2>
-      <p class="lead" data-i18n="feat_lead">Built to be fast, lightweight, and predictable across desktop platforms.</p>
+      <p class="lead" data-i18n="feat_lead">Built to be fast, lightweight, and predictable across desktop platforms — now with full profile, freeze, and remote tools.</p>
 
       <div class="bento">
         <article class="card card--wide">
@@ -1119,13 +1420,69 @@ code,kbd{font-family:var(--mono);font-size:.86em}
           <div class="card__icon">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
           </div>
-          <h3 data-i18n="fc_t">Cross-platform</h3>
-          <p data-i18n="fc_d">Built to run natively on Windows, Linux, and macOS with one consistent experience.</p>
+          <h3 data-i18n="fc_t">Cross-platform &amp; bilingual</h3>
+          <p data-i18n="fc_d">Runs natively on Windows, Linux, and macOS with instant Turkish and English switching.</p>
           <div class="os-pills">
             <span class="os-pill">Windows</span>
             <span class="os-pill">Linux</span>
             <span class="os-pill">macOS</span>
+            <span class="os-pill">TR / EN</span>
           </div>
+        </article>
+
+        <article class="card">
+          <div class="card__head">
+            <div class="card__icon card__icon--accent">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="12" height="4" rx="1"/><rect x="3" y="16" width="15" height="4" rx="1"/></svg>
+            </div>
+            <span class="tag-new" data-i18n="tag_new">New</span>
+          </div>
+          <h3 data-i18n="fp_t">Presets &amp; JSON profiles</h3>
+          <p data-i18n="fp_d">Pick Light, Telemetry, or Max Perf in one click. Save and reload custom package lists as mibox_profile_*.json with protection checks built in.</p>
+        </article>
+
+        <article class="card">
+          <div class="card__head">
+            <div class="card__icon card__icon--ice">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4.9 6.5l14.2 11M19.1 6.5L4.9 17.5"/></svg>
+            </div>
+            <span class="tag-new" data-i18n="tag_new">New</span>
+          </div>
+          <h3 data-i18n="ff_t">Freeze or remove</h3>
+          <p data-i18n="ff_d">Toggle Freeze mode to disable packages with pm disable-user instead of uninstalling. Frozen apps are tracked separately and restored via pm enable.</p>
+        </article>
+
+        <article class="card">
+          <div class="card__head">
+            <div class="card__icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><circle cx="12" cy="9" r="3"/><path d="M9 16h6M10 19h4"/></svg>
+            </div>
+            <span class="tag-new" data-i18n="tag_new">New</span>
+          </div>
+          <h3 data-i18n="fr_t">Remote &amp; screenshots</h3>
+          <p data-i18n="fr_d">Control D-pad, media, and volume keys, inject text safely, and capture lossless PNG screenshots via exec-out screencap -p.</p>
+        </article>
+
+        <article class="card">
+          <div class="card__head">
+            <div class="card__icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+            </div>
+            <span class="tag-new" data-i18n="tag_new">New</span>
+          </div>
+          <h3 data-i18n="fm_t">Live RAM &amp; cache trim</h3>
+          <p data-i18n="fm_d">Monitor model, Android version, /data free space, and real-time RAM usage from /proc/meminfo, and trim caches in one click.</p>
+        </article>
+
+        <article class="card">
+          <div class="card__head">
+            <div class="card__icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41L13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg>
+            </div>
+            <span class="tag-new" data-i18n="tag_new">New</span>
+          </div>
+          <h3 data-i18n="fd_t">Labeled devices &amp; quick restore</h3>
+          <p data-i18n="fd_d">Save multiple devices with labels like "Living Room" in mibox_devices.json (reads legacy IP history automatically), plus a quick restore button in the top bar.</p>
         </article>
 
         <article class="card">
@@ -1133,7 +1490,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
           </div>
           <h3 data-i18n="f1_t">Backup and restore</h3>
-          <p data-i18n="f1_d">A JSON backup is saved before anything is removed. One menu choice brings every package back.</p>
+          <p data-i18n="f1_d">A JSON backup records both removed and frozen packages plus original animation scales before changes. Restore brings everything back.</p>
         </article>
 
         <article class="card">
@@ -1141,7 +1498,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           </div>
           <h3 data-i18n="f3_t">Protected packages</h3>
-          <p data-i18n="f3_d">The launcher, settings, Play Services and other system parts are skipped even if they end up on the list.</p>
+          <p data-i18n="f3_d">The launcher, settings, Play Services and core prefixes are blocked in both the profile loader and the background worker.</p>
         </article>
 
         <article class="card">
@@ -1149,7 +1506,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
           </div>
           <h3 data-i18n="f2_t">Dry run</h3>
-          <p data-i18n="f2_d">Preview exactly what would be removed while changing nothing on your device.</p>
+          <p data-i18n="f2_d">Preview exactly what would be removed or frozen while changing nothing on your device.</p>
         </article>
 
         <article class="card">
@@ -1157,15 +1514,15 @@ code,kbd{font-family:var(--mono);font-size:.86em}
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>
           </div>
           <h3 data-i18n="f5_t">Honest results &amp; logs</h3>
-          <p data-i18n="f5_d">Every package shows done or failed with ADB's real message, and a log is saved to mibox_debloater.log.</p>
+          <p data-i18n="f5_d">Every package shows done, frozen, or failed with ADB's real message, and a log is saved to mibox_debloater.log.</p>
         </article>
 
         <article class="card">
           <div class="card__icon">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           </div>
-          <h3 data-i18n="f4_t">ADB ready</h3>
-          <p data-i18n="f4_d">Release archives bundle Android platform-tools (no PATH edits needed), and system ADB in PATH also works right away.</p>
+          <h3 data-i18n="f4_t">ADB ready &amp; updater</h3>
+          <p data-i18n="f4_d">Release archives bundle Android platform-tools and check GitHub for updates — raw binaries update directly, archives open the release page.</p>
         </article>
 
         <article class="card">
@@ -1173,7 +1530,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
           </div>
           <h3 data-i18n="f7_t">Optional dexopt</h3>
-          <p data-i18n="f7_d">Compiling every app takes 10 to 30 minutes on a Mi Box, so the tool always asks before starting.</p>
+          <p data-i18n="f7_d">Compiling every app takes 10 to 30 minutes on a Mi Box, so the tool keeps it off unless you explicitly opt in.</p>
         </article>
 
         <article class="card">
@@ -1181,15 +1538,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
           </div>
           <h3 data-i18n="f6_t">Package export</h3>
-          <p data-i18n="f6_d">Save everything installed on your device to a text file — handy for bug reports and pull requests.</p>
-        </article>
-
-        <article class="card">
-          <div class="card__icon">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-          </div>
-          <h3 data-i18n="f8_t">Turkish &amp; English</h3>
-          <p data-i18n="f8_d">Pick your language at startup, or pass --lang from the command line.</p>
+          <p data-i18n="f6_d">Export everything installed on your device to a text file — handy for bug reports and pull requests.</p>
         </article>
       </div>
     </div>
@@ -1197,9 +1546,9 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 
   <section class="section" id="cli">
     <div class="container">
-      <div class="eyebrow" data-i18n="cli_eye">Terminal</div>
-      <h2 data-i18n="term_h">What you'll see</h2>
-      <p class="lead" data-i18n="term_p">A clean terminal app with a label for every package, separate confirmation for optional apps, and a final check before anything is removed.</p>
+      <div class="eyebrow" data-i18n="cli_eye">Log &amp; CLI</div>
+      <h2 data-i18n="term_h">Transparent output</h2>
+      <p class="lead" data-i18n="term_p">The desktop GUI pairs four clean tabs (Debloat, Restore, Package list, Remote) with a live ADB log showing every command result in real time.</p>
 
       <div class="split">
         <div class="term" role="figure" aria-labelledby="term-cap">
@@ -1234,7 +1583,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
           </div>
           <div class="shot-card__scroll" tabindex="0" role="region" aria-labelledby="shot-title">
             <a href="https://github.com/bxiefr/Mi-Box-Debloater/blob/main/docs/screenshot1.png" target="_blank" rel="noopener">
-              <img src="https://github.com/bxiefr/Mi-Box-Debloater/blob/main/docs/screenshot1.png?raw=true" width="1624" height="592" loading="lazy" decoding="async" data-i18n-alt="shot_alt" alt="Terminal screenshot of Mi Box Debloater">
+              <img src="https://github.com/bxiefr/Mi-Box-Debloater/blob/main/docs/screenshot1.png?raw=true" width="1624" height="592" loading="lazy" decoding="async" data-i18n-alt="shot_alt" alt="Screenshot of Mi Box Debloater running on a Mi Box">
             </a>
           </div>
         </div>
@@ -1250,7 +1599,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
       <div class="safe-grid">
         <div class="safe-card">
           <h3 data-i18n="safe_c1_h">Protected system core</h3>
-          <p data-i18n="safe_c1_p">These stay installed no matter what the package list says:</p>
+          <p data-i18n="safe_c1_p">Enforced in the UI, JSON profile loader, and background worker — these stay untouched no matter what:</p>
           <div class="guard-list" id="guard-list"></div>
           <details class="guard-details">
             <summary id="guard-raw-summary"></summary>
@@ -1259,9 +1608,13 @@ code,kbd{font-family:var(--mono);font-size:.86em}
         </div>
 
         <div class="safe-card">
-          <h3 data-i18n="safe_c2_h">Reversible user-level removal</h3>
-          <p data-i18n="safe_c2_p">Packages are removed for the current user only. The system partition stays completely untouched, and a factory reset restores every system app.</p>
+          <h3 data-i18n="safe_c2_h">Reversible user-level changes</h3>
+          <p data-i18n="safe_c2_p">Both Remove and Freeze operate for the current user only. The system partition stays completely untouched, and a factory reset restores every system app.</p>
+          <div class="cmd-label" data-i18n="safe_lbl_rm">Remove mode</div>
           <code class="cmd-inline">adb shell pm uninstall -k --user 0 &lt;package&gt;</code>
+          <div class="cmd-label" data-i18n="safe_lbl_fr">Freeze / restore mode</div>
+          <code class="cmd-inline">adb shell pm disable-user --user 0 &lt;package&gt;
+adb shell pm enable --user 0 &lt;package&gt;</code>
         </div>
       </div>
     </div>
@@ -1296,7 +1649,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
         </table>
         <p class="empty" id="empty" hidden></p>
       </div>
-      <p class="note" data-i18n="pkg_note">Streaming apps and optional features like SmartShare aren't everyone's definition of bloat, so the tool asks about each one and pressing ENTER keeps it.</p>
+      <p class="note" data-i18n="pkg_note">Streaming apps and optional features like SmartShare aren't everyone's definition of bloat, so the tool asks about each one and leaves them unchecked by default.</p>
     </div>
   </section>
 
@@ -1305,12 +1658,13 @@ code,kbd{font-family:var(--mono);font-size:.86em}
       <div class="eyebrow">FAQ</div>
       <h2 data-i18n="faq_h">Questions</h2>
       <div class="faq">
-        <details><summary data-i18n="q1">Do I need to install Python or ADB?</summary><p data-i18n="a1">No Python is needed — it ships as a standalone executable. Windows builds include Android platform-tools, so no PATH setup is required. On Linux and macOS, make sure adb is installed and available in your PATH if your release archive does not bundle it.</p></details>
-        <details><summary data-i18n="q2">Can I undo it?</summary><p data-i18n="a2">Yes. A JSON backup is saved before anything is removed. Choose Restore in the menu or run the tool with --restore. Apps you installed yourself, such as Exxen, may need a reinstall from the Play Store. A factory reset brings back the system apps.</p></details>
+        <details><summary data-i18n="q1">Do I need to install Python or ADB?</summary><p data-i18n="a1">No Python is needed — it ships as a standalone executable. Windows builds include Android platform-tools, so no PATH setup is required. On Linux and macOS, release archives bundle platform-tools too, and system adb in PATH also works right away.</p></details>
+        <details><summary data-i18n="q2">Can I undo removed or frozen apps?</summary><p data-i18n="a2">Yes. Every run saves a JSON backup storing removed and frozen packages separately. Click Quick restore in the top bar, open the Restore tab, or pass --restore. Removed apps use install-existing, frozen apps use pm enable. User-installed apps like Exxen may need a reinstall from the Play Store.</p></details>
+        <details><summary data-i18n="q7">How do profiles, remote text, and screenshots work?</summary><p data-i18n="a7">Custom selections save as mibox_profile_*.json in the app folder and filter out protected packages on load. The Remote tab sends D-pad/media keyevents, injects text (ASCII characters work most reliably via Android input text), and writes lossless PNG screenshots to mibox_screenshot_*.png.</p></details>
         <details><summary data-i18n="q3">Windows SmartScreen or macOS Gatekeeper warns me.</summary><p data-i18n="a3">The release binary isn't code-signed, which can trigger OS warnings. Builds are produced transparently by a public GitHub Actions workflow directly from the source, and you can also compile it yourself with cargo build --release.</p></details>
         <details><summary data-i18n="q4">It can't connect to my Mi Box.</summary><p data-i18n="a4">Check that your computer and the Mi Box are on the same network, Network debugging is enabled, and you accepted the authorization prompt on the TV. ADB's real error is shown on screen and saved to mibox_debloater.log.</p></details>
         <details><summary data-i18n="q5">Does it work on other Android TV devices?</summary><p data-i18n="a5">It is made for the Mi Box series. Other devices may work, though package names differ. Export the package list, review it, and run with --dry-run first.</p></details>
-        <details><summary data-i18n="q6">Why is dexopt optional?</summary><p data-i18n="a6">It compiles every app and can take 10 to 30 minutes on a Mi Box. Most of the speed-up comes from removing bloat and shortening animations.</p></details>
+        <details><summary data-i18n="q6">Why is dexopt optional?</summary><p data-i18n="a6">It compiles every app and can take 10 to 30 minutes on a Mi Box. Most of the speed-up comes from removing or freezing bloat and shortening animations.</p></details>
       </div>
     </div>
   </section>
@@ -1353,6 +1707,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 const REPO = "bxiefr/Mi-Box-Debloater";
 const DEFAULT_BRANCH = "main";
 const FALLBACK_RELEASE = "https://github.com/" + REPO + "/releases/latest";
+const BULB_COLORS = ["#FF4D6D", "#10E88F", "#FFD166", "#38BDF8", "#FF8C42"];
 
 /* Çeviri sözlüğü — src/data.rs içinde yeni bir paket eklersen burada olmasa bile display_name() otomatik gösterilir. */
 const DESC_I18N = {
@@ -1522,25 +1877,36 @@ const T = {
     nav_how: "How it works", nav_features: "Features", nav_packages: "Packages", nav_faq: "FAQ",
     star: "Star", star_gh: "Star on GitHub",
     pill_status: "Open source",
+    xmas_toggle: "Toggle New Year theme (LEDs & snow)",
+    theme_toggle: "Toggle light/dark theme",
+    xmas_leds: "LEDs",
+    xmas_snow: "Snow",
+    xmas_greet: "Happy New Year 2027",
+    tag_new: "New",
     h1: "Get the junk off your Mi Box.",
-    sub: "Remove Mi TV+, Mi Music, analytics services and other preinstalled apps in minutes. A fast, lightweight app for Windows, Linux, and macOS — with automatic backup before every change.",
+    sub: "Remove or freeze Mi TV+, Mi Music, analytics services and other preinstalled apps in minutes. Includes presets, JSON profiles, live RAM stats, a built-in remote control, PNG screenshots, and automatic backups.",
     dl_windows: "Download for Windows",
     dl_macos: "Download for macOS",
     dl_linux: "Download for Linux",
     source: "View the source",
     demo_label: "Try it on a Mi Box home screen",
-    tv_home: "Home", tv_apps: "{n} apps",
+    demo_mode_rm: "Remove",
+    demo_mode_fr: "Freeze",
+    tv_home: "Home", tv_apps: "{n} apps", tv_apps_active: "{n} active",
     tv_before: "{n} preinstalled apps you didn't ask for",
-    tv_after: "{n} removed, backup saved",
-    ok: "Run Debloater", undo: "Undo",
-    aria_remove: "Remove the preinstalled apps", aria_restore: "Restore the removed apps",
-    hint_before: "Click to preview cleaning the home screen.",
-    hint_after: "Click Undo to restore them from backup.",
+    tv_after_rm: "{n} removed, backup saved",
+    tv_after_fr: "{n} frozen via pm disable-user, backup saved",
+    ok_rm: "Run Debloater", ok_fr: "Freeze Bloat", undo_rm: "Undo", undo_fr: "Re-enable",
+    aria_remove: "Remove the preinstalled apps", aria_freeze: "Freeze the preinstalled apps", aria_restore: "Restore the apps",
+    hint_before_rm: "Click to preview uninstalling preinstalled apps.",
+    hint_before_fr: "Click to preview freezing apps (pm disable-user).",
+    hint_after_rm: "Click Undo to restore them from backup.",
+    hint_after_fr: "Click Re-enable to turn them back on with pm enable.",
     tile_settings: "Settings", tile_gallery: "Gallery",
     sp1_l: "Setup", sp1_v: "Standalone", sp1_d: "No Python needed",
     sp2_l: "Packages",
-    sp3_l: "Safety", sp3_v: "JSON Backup", sp3_d: "Saved before removal",
-    sp4_l: "License", sp4_d: "Public GitHub builds",
+    sp3_l: "Modes", sp3_v: "Remove / Freeze", sp3_d: "JSON backup + pm enable",
+    sp4_l: "Tools", sp4_v: "Remote + PNG", sp4_d: "Presets, profiles, RAM",
     spec_pkgs_v: "{n} packages",
     spec_pkgs_d: "{s} safe · {o} optional",
     license_word: "{lic} license",
@@ -1553,62 +1919,75 @@ const T = {
     s1_h: "Turn on debugging on the Mi Box",
     s1_p: "In Settings, Device Preferences, About, tap Build seven times. Open Developer options and switch on USB debugging or Network debugging. Find the IP address under Network and Internet.",
     s2_h: "Run on Windows, Linux, or macOS",
-    s2_p: "Download the native binary for your OS on the same network, pick your language, and enter the Mi Box IP address. Accept the debugging prompt that appears on your TV the first time.",
-    s3_h: "Review the list and confirm",
-    s3_p: "Inspect every package before anything changes. Confirm, and the tool removes them, saves a JSON backup, and shortens the interface animations.",
+    s2_p: "Launch the app on the same network, label your Mi Box IP (saved to mibox_devices.json), and connect. Live model, Android version, /data free space, and RAM stats appear immediately.",
+    s3_h: "Pick a preset, review, and apply",
+    s3_p: "Use Light, Telemetry, or Max Perf presets, load a JSON profile, or select manually. Choose Remove or Freeze — every change writes a JSON backup before running.",
     feat_eye: "Architecture",
     feat_h: "Careful by design",
-    feat_lead: "Built to be fast, lightweight, and predictable across desktop platforms.",
+    feat_lead: "Built to be fast, lightweight, and predictable across desktop platforms — now with full profile, freeze, and remote tools.",
     f0_t: "Built with Rust",
     f0_d: "No Python interpreter, no virtual environments, and no PyInstaller bundle overhead. It compiles into a single fast binary with instant startup and predictable behavior.",
-    fc_t: "Cross-platform",
-    fc_d: "Built to run natively on Windows, Linux, and macOS with one consistent experience.",
-    f1_t: "Backup and restore", f1_d: "A JSON backup is saved before anything is removed. One menu choice brings every package back.",
-    f2_t: "Dry run", f2_d: "Preview exactly what would be removed while changing nothing on your device.",
-    f3_t: "Protected packages", f3_d: "The launcher, settings, Play Services and other system parts are skipped even if they end up on the list.",
-    f4_t: "ADB ready", f4_d: "Release archives bundle Android platform-tools (no PATH edits needed), and system ADB in PATH also works right away.",
-    f5_t: "Honest results & logs", f5_d: "Every package shows done or failed with ADB's real message, and a log is saved to mibox_debloater.log.",
-    f6_t: "Package export", f6_d: "Save everything installed on your device to a text file — handy for bug reports and pull requests.",
-    f7_t: "Optional dexopt", f7_d: "Compiling every app takes 10 to 30 minutes on a Mi Box, so the tool always asks before starting.",
-    f8_t: "Turkish & English", f8_d: "Pick your language at startup, or pass --lang from the command line.",
-    cli_eye: "Terminal",
-    term_h: "What you'll see",
-    term_p: "A clean terminal app with a label for every package, separate confirmation for optional apps, and a final check before anything is removed.",
+    fc_t: "Cross-platform & bilingual",
+    fc_d: "Runs natively on Windows, Linux, and macOS with instant Turkish and English switching.",
+    fp_t: "Presets & JSON profiles",
+    fp_d: "Pick Light, Telemetry, or Max Perf in one click. Save and reload custom package lists as mibox_profile_*.json with protection checks built in.",
+    ff_t: "Freeze or remove",
+    ff_d: "Toggle Freeze mode to disable packages with pm disable-user instead of uninstalling. Frozen apps are tracked separately and restored via pm enable.",
+    fr_t: "Remote & screenshots",
+    fr_d: "Control D-pad, media, and volume keys, inject text safely, and capture lossless PNG screenshots via exec-out screencap -p.",
+    fm_t: "Live RAM & cache trim",
+    fm_d: "Monitor model, Android version, /data free space, and real-time RAM usage from /proc/meminfo, and trim caches in one click.",
+    fd_t: "Labeled devices & quick restore",
+    fd_d: "Save multiple devices with labels like \"Living Room\" in mibox_devices.json (reads legacy IP history automatically), plus a quick restore button in the top bar.",
+    f1_t: "Backup and restore", f1_d: "A JSON backup records both removed and frozen packages plus original animation scales before changes. Restore brings everything back.",
+    f2_t: "Dry run", f2_d: "Preview exactly what would be removed or frozen while changing nothing on your device.",
+    f3_t: "Protected packages", f3_d: "The launcher, settings, Play Services and core prefixes are blocked in both the profile loader and the background worker.",
+    f4_t: "ADB ready & updater", f4_d: "Release archives bundle Android platform-tools and check GitHub for updates — raw binaries update directly, archives open the release page.",
+    f5_t: "Honest results & logs", f5_d: "Every package shows done, frozen, or failed with ADB's real message, and a log is saved to mibox_debloater.log.",
+    f6_t: "Package export", f6_d: "Export everything installed on your device to a text file — handy for bug reports and pull requests.",
+    f7_t: "Optional dexopt", f7_d: "Compiling every app takes 10 to 30 minutes on a Mi Box, so the tool keeps it off unless you explicitly opt in.",
+    cli_eye: "Log & CLI",
+    term_h: "Transparent output",
+    term_p: "The desktop GUI pairs four clean tabs (Debloat, Restore, Package list, Remote) with a live ADB log showing every command result in real time.",
     cli_h: "Prefer scripting?",
     cli_p: "Pass options directly on the command line. Pick your OS to grab the example command.",
     cli_note_win: "Binary filename matches your downloaded release archive.",
     cli_note_unix: "Tip: run chmod +x on the downloaded binary before first launch. Filename matches the release archive.",
     copy: "Copy", copied: "Copied",
     shot_h: "A real run on a Mi Box",
-    shot_alt: "Terminal screenshot of Mi Box Debloater",
+    shot_alt: "Screenshot of Mi Box Debloater running on a Mi Box",
     safe_eye: "Protection",
     safe_h: "What it never touches",
     safe_c1_h: "Protected system core",
-    safe_c1_p: "These stay installed no matter what the package list says:",
-    safe_c2_h: "Reversible user-level removal",
-    safe_c2_p: "Packages are removed for the current user only. The system partition stays completely untouched, and a factory reset restores every system app.",
+    safe_c1_p: "Enforced in the UI, JSON profile loader, and background worker — these stay untouched no matter what:",
+    safe_c2_h: "Reversible user-level changes",
+    safe_c2_p: "Both Remove and Freeze operate for the current user only. The system partition stays completely untouched, and a factory reset restores every system app.",
+    safe_lbl_rm: "Remove mode",
+    safe_lbl_fr: "Freeze / restore mode",
     safe_raw_toggle: "Show all {n} protected package IDs from src/data.rs",
     pkg_eye: "Reference",
     pkg_h: "Everything it removes",
-    pkg_lead: "{n} packages ({s} safe, {o} optional). Only the ones actually installed on your device are listed and removed.",
+    pkg_lead: "{n} packages ({s} safe, {o} optional). Only the ones actually installed on your device are listed and selectable.",
     search_ph: "Search packages...",
     th_pkg: "Package", th_what: "What it is",
     safe_tag: "safe",
-    opt_tag: "asked first",
+    opt_tag: "optional",
     risk_all: "All risks",
     risk_safe: "Safe",
-    risk_opt: "Asked first",
+    risk_opt: "Optional",
     showing: "Showing {a} of {b} packages",
     sync_live: "Synced live from src/data.rs",
     sync_local: "Synced from local src/data.rs",
     sync_fallback: "Offline snapshot (src/data.rs)",
     empty: "No package matches. Clear the search or filters to see all {n}.",
-    pkg_note: "Streaming apps and optional features like SmartShare aren't everyone's definition of bloat, so the tool asks about each one and pressing ENTER keeps it.",
+    pkg_note: "Streaming apps and optional features like SmartShare aren't everyone's definition of bloat, so the tool asks about each one and leaves them unchecked by default.",
     faq_h: "Questions",
     q1: "Do I need to install Python or ADB?",
-    a1: "No Python is needed — it ships as a standalone executable. Windows builds include Android platform-tools, so no PATH setup is required. On Linux and macOS, make sure adb is installed and available in your PATH if your release archive does not bundle it.",
-    q2: "Can I undo it?",
-    a2: "Yes. A JSON backup is saved before anything is removed. Choose Restore in the menu or run the tool with --restore. Apps you installed yourself, such as Exxen, may need a reinstall from the Play Store. A factory reset brings back the system apps.",
+    a1: "No Python is needed — it ships as a standalone executable. Windows builds include Android platform-tools, so no PATH setup is required. On Linux and macOS, release archives bundle platform-tools too, and system adb in PATH also works right away.",
+    q2: "Can I undo removed or frozen apps?",
+    a2: "Yes. Every run saves a JSON backup storing removed and frozen packages separately. Click Quick restore in the top bar, open the Restore tab, or pass --restore. Removed apps use install-existing, frozen apps use pm enable. User-installed apps like Exxen may need a reinstall from the Play Store.",
+    q7: "How do profiles, remote text, and screenshots work?",
+    a7: "Custom selections save as mibox_profile_*.json in the app folder and filter out protected packages on load. The Remote tab sends D-pad/media keyevents, injects text (ASCII characters work most reliably via Android input text), and writes lossless PNG screenshots to mibox_screenshot_*.png.",
     q3: "Windows SmartScreen or macOS Gatekeeper warns me.",
     a3: "The release binary isn't code-signed, which can trigger OS warnings. Builds are produced transparently by a public GitHub Actions workflow directly from the source, and you can also compile it yourself with cargo build --release.",
     q4: "It can't connect to my Mi Box.",
@@ -1616,7 +1995,7 @@ const T = {
     q5: "Does it work on other Android TV devices?",
     a5: "It is made for the Mi Box series. Other devices may work, though package names differ. Export the package list, review it, and run with --dry-run first.",
     q6: "Why is dexopt optional?",
-    a6: "It compiles every app and can take 10 to 30 minutes on a Mi Box. Most of the speed-up comes from removing bloat and shortening animations.",
+    a6: "It compiles every app and can take 10 to 30 minutes on a Mi Box. Most of the speed-up comes from removing or freezing bloat and shortening animations.",
     final_h: "Did it help? Leave a star.",
     final_p: "Stars help other Mi Box owners discover the tool.",
     disclaimer: "Mi Box Debloater is not affiliated with Xiaomi or Google. It is provided as is, and you use it at your own risk. Release builds may include Android SDK Platform-Tools by Google.",
@@ -1627,25 +2006,36 @@ const T = {
     nav_how: "Nasıl çalışır", nav_features: "Özellikler", nav_packages: "Paketler", nav_faq: "SSS",
     star: "Yıldızla", star_gh: "GitHub'da yıldızla",
     pill_status: "Açık kaynak",
+    xmas_toggle: "Yılbaşı temasını aç/kapat (LED & kar)",
+    theme_toggle: "Açık/koyu temayı değiştir",
+    xmas_leds: "LED",
+    xmas_snow: "Kar",
+    xmas_greet: "Mutlu Yıllar 2027",
+    tag_new: "Yeni",
     h1: "Mi Box'ındaki gereksizleri temizle.",
-    sub: "Mi TV+, Mi Music, analitik servisleri ve diğer önceden yüklü uygulamaları dakikalar içinde kaldır. Windows, Linux ve macOS için hızlı ve hafif bir araç — her değişiklikten önce otomatik yedek alır.",
+    sub: "Mi TV+, Mi Music, analitik servisleri ve diğer önceden yüklü uygulamaları dakikalar içinde kaldır ya da dondur. Hazır seçimler, JSON profiller, canlı RAM bilgisi, kumanda, PNG ekran görüntüsü ve otomatik yedek bir arada.",
     dl_windows: "Windows için indir",
     dl_macos: "macOS için indir",
     dl_linux: "Linux için indir",
     source: "Kaynak koduna bak",
     demo_label: "Bir Mi Box ana ekranında dene",
-    tv_home: "Ana ekran", tv_apps: "{n} uygulama",
+    demo_mode_rm: "Kaldır",
+    demo_mode_fr: "Dondur",
+    tv_home: "Ana ekran", tv_apps: "{n} uygulama", tv_apps_active: "{n} aktif",
     tv_before: "Senin yüklemediğin {n} uygulama",
-    tv_after: "{n} kaldırıldı, yedek alındı",
-    ok: "Aracı Dene", undo: "Geri al",
-    aria_remove: "Önceden yüklü uygulamaları kaldır", aria_restore: "Kaldırılan uygulamaları geri yükle",
-    hint_before: "Ana ekran temizliğini önizlemek için tıkla.",
-    hint_after: "Yedekten geri getirmek için Geri al'a tıkla.",
+    tv_after_rm: "{n} kaldırıldı, yedek alındı",
+    tv_after_fr: "{n} donduruldu (pm disable-user), yedek alındı",
+    ok_rm: "Aracı Dene", ok_fr: "Dondurmayı Dene", undo_rm: "Geri al", undo_fr: "Tekrar aç",
+    aria_remove: "Önceden yüklü uygulamaları kaldır", aria_freeze: "Önceden yüklü uygulamaları dondur", aria_restore: "Uygulamaları geri yükle",
+    hint_before_rm: "Uygulamaları kaldırmayı önizlemek için tıkla.",
+    hint_before_fr: "Dondurma modunu (pm disable-user) önizlemek için tıkla.",
+    hint_after_rm: "Yedekten geri getirmek için Geri al'a tıkla.",
+    hint_after_fr: "pm enable ile tekrar açmak için tıkla.",
     tile_settings: "Ayarlar", tile_gallery: "Galeri",
     sp1_l: "Kurulum", sp1_v: "Tek dosya", sp1_d: "Python gerekmez",
     sp2_l: "Paketler",
-    sp3_l: "Güvenlik", sp3_v: "JSON Yedek", sp3_d: "Silmeden önce alınır",
-    sp4_l: "Lisans", sp4_d: "Açık GitHub derlemesi",
+    sp3_l: "Modlar", sp3_v: "Kaldır / Dondur", sp3_d: "JSON yedek + pm enable",
+    sp4_l: "Araçlar", sp4_v: "Kumanda + PNG", sp4_d: "Preset, profil, RAM",
     spec_pkgs_v: "{n} paket",
     spec_pkgs_d: "{s} güvenli · {o} isteğe bağlı",
     license_word: "{lic} lisansı",
@@ -1658,62 +2048,75 @@ const T = {
     s1_h: "Mi Box'ta hata ayıklamayı aç",
     s1_p: "Ayarlar, Cihaz Tercihleri, Hakkında bölümünde Derleme'ye yedi kez bas. Geliştirici seçenekleri'ni aç ve USB hata ayıklama ya da Ağ hata ayıklamayı etkinleştir. IP adresini Ağ ve İnternet bölümünde bulursun.",
     s2_h: "Windows, Linux veya macOS'te çalıştır",
-    s2_p: "Aynı ağdaki bilgisayarın için uygun binary dosyasını indir, dilini seç ve Mi Box'ın IP adresini gir. İlk seferde TV'de çıkan izin isteğini onayla.",
-    s3_h: "Listeyi gör ve onayla",
-    s3_p: "Bir şey değişmeden önce tüm paketleri kontrol et. Onayladığında araç paketleri kaldırır, JSON yedeği kaydeder ve arayüz animasyonlarını kısaltır.",
+    s2_p: "Aynı ağdaki bilgisayarından uygulamayı aç, cihazına etiket ver (mibox_devices.json dosyasına kaydedilir) ve bağlan. Model, Android sürümü, boş /data alanı ve RAM hemen görünür.",
+    s3_h: "Preset seç, kontrol et ve uygula",
+    s3_p: "Hafif, Telemetri veya Maks. Perf hazır seçimlerini kullan, JSON profil yükle ya da elle işaretle. Kaldır veya Dondur modunu seç — değişiklikten önce JSON yedeği alınır.",
     feat_eye: "Mimari",
     feat_h: "Temkinli tasarım",
-    feat_lead: "Hızlı, hafif ve tüm masaüstü platformlarda tutarlı çalışacak şekilde tasarlandı.",
+    feat_lead: "Hızlı, hafif ve tüm masaüstü platformlarda tutarlı çalışacak şekilde tasarlandı — artık profil, dondurma ve kumanda araçlarıyla.",
     f0_t: "Rust ile geliştirildi",
     f0_d: "Python yorumlayıcısı, sanal ortam ya da PyInstaller yükü yok. Tek ve hızlı bir binary olarak derlenir; anında açılır ve güvenilir çalışır.",
-    fc_t: "Çoklu platform",
-    fc_d: "Windows, Linux ve macOS'te tek ve tutarlı bir deneyimle yerel olarak çalışır.",
-    f1_t: "Yedekle ve geri yükle", f1_d: "Bir şey kaldırılmadan önce JSON yedeği kaydedilir. Tek menü seçimiyle tüm paketler geri gelir.",
-    f2_t: "Deneme modu", f2_d: "Cihazında hiçbir değişiklik yapmadan nelerin kaldırılacağını önceden gör.",
-    f3_t: "Korumalı paketler", f3_d: "Launcher, ayarlar, Play Hizmetleri ve diğer sistem parçaları listeye girse bile atlanır.",
-    f4_t: "ADB hazır", f4_d: "Sürüm arşivleri Android platform-tools ile birlikte gelir (PATH ayarı gerekmez); PATH üzerindeki sistem ADB'si de doğrudan çalışır.",
-    f5_t: "Dürüst sonuç ve log", f5_d: "Her paket için ADB'nin gerçek mesajıyla tamam ya da hata görürsün, log mibox_debloater.log dosyasına kaydedilir.",
+    fc_t: "Çoklu platform & iki dil",
+    fc_d: "Windows, Linux ve macOS'te yerel olarak çalışır; Türkçe ve İngilizce arasında anında geçiş yapar.",
+    fp_t: "Hazır seçimler & JSON profil",
+    fp_d: "Hafif, Telemetri veya Maks. Perf ile tek tıkta seç. Özel listeleri korumalı paket kontrolüyle mibox_profile_*.json olarak kaydet ve yükle.",
+    ff_t: "Dondur veya kaldır",
+    ff_d: "Kaldırmak yerine pm disable-user ile dondurma modunu seç. Dondurulan paketler yedekte ayrı tutulur ve pm enable ile geri açılır.",
+    fr_t: "Kumanda & ekran görüntüsü",
+    fr_d: "Yön, medya ve ses tuşlarını kullan, güvenli şekilde metin gönder ve exec-out screencap -p ile kayıpsız PNG ekran görüntüsü al.",
+    fm_t: "Canlı RAM & önbellek temizliği",
+    fm_d: "Model, Android sürümü, boş /data alanı ve /proc/meminfo üzerinden anlık RAM kullanımını izle; önbelleği tek tıkla temizle.",
+    fd_t: "Etiketli cihaz & hızlı dönüş",
+    fd_d: "Cihazlarını \"Salon\" gibi isimlerle mibox_devices.json dosyasında sakla (eski IP geçmişini otomatik okur) ve üst bardaki tek tıkla Son yedekten dön butonunu kullan.",
+    f1_t: "Yedekle ve geri yükle", f1_d: "JSON yedeği kaldırılan ve dondurulan paketleri ayrı ayrı, eski animasyon hızlarıyla birlikte saklar. Tek tıkla her şey geri döner.",
+    f2_t: "Deneme modu", f2_d: "Cihazında hiçbir değişiklik yapmadan nelerin kaldırılacağını ya da dondurulacağını önceden gör.",
+    f3_t: "Korumalı paketler", f3_d: "Launcher, ayarlar, Play Hizmetleri ve kritik önekler hem profil yüklemede hem arka plan işçisinde engellenir.",
+    f4_t: "ADB hazır & güncelleyici", f4_d: "Sürüm arşivleri Android platform-tools ile gelir ve GitHub güncellemelerini kontrol eder; tekil binary doğrudan güncellenir, arşivde sürüm sayfası açılır.",
+    f5_t: "Dürüst sonuç ve log", f5_d: "Her paket için ADB'nin gerçek mesajıyla tamam, donduruldu ya da hata görürsün; log mibox_debloater.log dosyasına yazılır.",
     f6_t: "Paket listesini aktarma", f6_d: "Cihazındaki tüm paketleri metin dosyasına kaydet — hata bildirimi ve pull request için oldukça pratik.",
-    f7_t: "İsteğe bağlı dexopt", f7_d: "Tüm uygulamaları derlemek Mi Box'ta 10-30 dakika sürdüğü için araç başlamadan önce mutlaka sorar.",
-    f8_t: "Türkçe ve İngilizce", f8_d: "Dili açılışta seç ya da komut satırından --lang parametresiyle ver.",
-    cli_eye: "Terminal",
-    term_h: "Ekranda ne göreceksin",
-    term_p: "Her paket için etiket, isteğe bağlı uygulamalar için ayrı soru ve silme öncesi son onay sunan sade bir terminal arayüzü.",
+    f7_t: "İsteğe bağlı dexopt", f7_d: "Tüm uygulamaları derlemek Mi Box'ta 10-30 dakika sürdüğü için araç sen açıkça işaretlemediğin sürece çalıştırmaz.",
+    cli_eye: "Log ve CLI",
+    term_h: "Şeffaf çıktı",
+    term_p: "Masaüstü arayüzü dört sade sekmeyi (Temizle, Geri yükle, Paket listesi, Kumanda) her ADB sonucunu gerçek zamanlı gösteren canlı log paneliyle birleştirir.",
     cli_h: "Betik mi yazıyorsun?",
     cli_p: "Seçenekleri doğrudan komut satırından ver. İşletim sistemini seçip örnek komutu kopyala.",
     cli_note_win: "Binary dosya adı indirdiğin release arşivine göre değişebilir.",
     cli_note_unix: "İpucu: ilk çalıştırmadan önce dosyaya chmod +x vermeyi unutma. Dosya adı release arşivine göre değişebilir.",
     copy: "Kopyala", copied: "Kopyalandı",
     shot_h: "Gerçek bir Mi Box'ta çalışması",
-    shot_alt: "Mi Box Debloater terminal ekran görüntüsü",
+    shot_alt: "Mi Box Debloater uygulama ekran görüntüsü",
     safe_eye: "Koruma",
     safe_h: "Asla dokunmadıkları",
     safe_c1_h: "Korumalı sistem çekirdeği",
-    safe_c1_p: "Paket listesi ne derse desin şunlar yüklü kalır:",
-    safe_c2_h: "Geri alınabilir kullanıcı düzeyi kaldırma",
-    safe_c2_p: "Paketler yalnızca mevcut kullanıcı için kaldırılır. Sistem bölümüne hiç dokunulmaz, fabrika ayarlarına dönmek tüm sistem uygulamalarını geri getirir.",
+    safe_c1_p: "Arayüzde, JSON profil yüklemede ve arka plan işçisinde zorunlu tutulur — ne olursa olsun dokunulmaz:",
+    safe_c2_h: "Geri alınabilir kullanıcı düzeyi işlem",
+    safe_c2_p: "Hem Kaldır hem Dondur yalnızca mevcut kullanıcı için çalışır. Sistem bölümüne hiç dokunulmaz, fabrika ayarlarına dönmek tüm sistem uygulamalarını geri getirir.",
+    safe_lbl_rm: "Kaldırma modu",
+    safe_lbl_fr: "Dondurma / açma modu",
     safe_raw_toggle: "src/data.rs içindeki {n} korumalı paket kimliğini göster",
     pkg_eye: "Referans",
     pkg_h: "Kaldırdığı her şey",
-    pkg_lead: "{n} paket ({s} güvenli, {o} isteğe bağlı). Sadece cihazında gerçekten yüklü olanlar listelenir ve kaldırılır.",
+    pkg_lead: "{n} paket ({s} güvenli, {o} isteğe bağlı). Sadece cihazında gerçekten yüklü olanlar listelenir ve seçilebilir.",
     search_ph: "Paket ara...",
     th_pkg: "Paket", th_what: "Ne olduğu",
     safe_tag: "güvenli",
-    opt_tag: "önce sorulur",
+    opt_tag: "isteğe bağlı",
     risk_all: "Tüm riskler",
     risk_safe: "Güvenli",
-    risk_opt: "Önce sorulan",
+    risk_opt: "İsteğe bağlı",
     showing: "{b} paketin {a} tanesi gösteriliyor",
     sync_live: "src/data.rs dosyasından canlı çekildi",
     sync_local: "Yerel src/data.rs dosyasından okundu",
     sync_fallback: "Çevrimdışı yedek liste (src/data.rs)",
     empty: "Eşleşen paket yok. Aramayı veya filtreleri temizleyip {n} paketin hepsini gör.",
-    pkg_note: "Yayın uygulamaları ve SmartShare gibi isteğe bağlı özellikler herkes için gereksiz olmayabilir; araç her biri için tek tek sorar, ENTER'a basarsan yüklü kalır.",
+    pkg_note: "Yayın uygulamaları ve SmartShare gibi isteğe bağlı özellikler herkes için gereksiz olmayabilir; varsayılan olarak seçili gelmezler.",
     faq_h: "Sıkça sorulanlar",
     q1: "Python veya ADB kurmam gerekiyor mu?",
-    a1: "Python gerekmez — araç tek bir çalıştırılabilir dosya olarak gelir. Windows sürümü Android platform-tools ile birlikte gelir, PATH ayarı istemez. Linux ve macOS'te indirdiğin arşivde ADB gömülü değilse sistemde adb kurulu ve PATH'te olması gerekir.",
-    q2: "Geri alabilir miyim?",
-    a2: "Evet. Bir şey kaldırılmadan önce JSON yedeği alınır. Menüden Geri yükle'yi seç ya da aracı --restore ile çalıştır. Sonradan kendin yüklediğin uygulamaların, örneğin Exxen'in, Play Store'dan tekrar kurulması gerekebilir. Fabrika ayarlarına dönmek sistem uygulamalarını geri getirir.",
+    a1: "Python gerekmez — araç tek bir çalıştırılabilir dosya olarak gelir. Windows sürümü Android platform-tools ile birlikte gelir, PATH ayarı istemez. Linux ve macOS sürüm arşivleri de platform-tools içerir; sistemdeki adb de doğrudan çalışır.",
+    q2: "Kaldırılan veya dondurulan uygulamaları geri alabilir miyim?",
+    a2: "Evet. Her işlemde kaldırılan ve dondurulan paketler JSON yedeğinde ayrı ayrı saklanır. Üst bardaki Son yedekten dön butonunu, Geri yükle sekmesini veya --restore parametresini kullanabilirsin. Kaldırılanlar install-existing, dondurulanlar pm enable ile geri gelir.",
+    q7: "Profiller, kumandadan yazı ve ekran görüntüsü nasıl çalışır?",
+    a7: "Özel seçimler uygulama klasöründe mibox_profile_*.json olarak kaydedilir ve yüklenirken korumalı paketler süzülür. Kumanda sekmesi yön/medya tuşlarını gönderir, metin yazar (Android input text genelde ASCII karakterleri sorunsuz yazar) ve kayıpsız PNG ekran görüntülerini mibox_screenshot_*.png olarak kaydeder.",
     q3: "Windows SmartScreen veya macOS Gatekeeper uyarı veriyor.",
     a3: "Yayınlanan binary dosyası kod imzalı olmadığı için işletim sistemi uyarı gösterebilir. Sürümler, depodaki kaynak kodundan herkese açık GitHub Actions workflow'u ile derlenir; istersen cargo build --release ile kendin de derleyebilirsin.",
     q4: "Mi Box'ıma bağlanamıyor.",
@@ -1721,7 +2124,7 @@ const T = {
     q5: "Diğer Android TV cihazlarında çalışır mı?",
     a5: "Mi Box serisi için hazırlandı. Diğer cihazlarda çalışabilir ama paket adları farklıdır. Paket listesini dışa aktar, incele ve önce --dry-run ile dene.",
     q6: "Dexopt neden isteğe bağlı?",
-    a6: "Tüm uygulamaları derler ve Mi Box'ta 10-30 dakika sürebilir. Hızlanmanın çoğu gereksizleri silmekten ve animasyonları kısaltmaktan gelir.",
+    a6: "Tüm uygulamaları derler ve Mi Box'ta 10-30 dakika sürebilir. Hızlanmanın çoğu gereksizleri silmek veya dondurmaktan ve animasyonları kısaltmaktan gelir.",
     final_h: "İşine yaradı mı? Bir yıldız bırak.",
     final_p: "Yıldızlar, diğer Mi Box sahiplerinin aracı bulmasına yardım eder.",
     disclaimer: "Mi Box Debloater, Xiaomi veya Google ile bağlantılı değildir. Olduğu gibi sunulur, kullanım riski sana aittir. Sürüm paketleri Google'ın Android SDK Platform-Tools aracını içerebilir.",
@@ -1759,6 +2162,7 @@ const state = {
   os: detectOS(),
   arch: detectArchSync(),
   branch: DEFAULT_BRANCH,
+  demoMode: "remove",
   removed: false,
   busy: false,
   group: "all",
@@ -1844,8 +2248,6 @@ function unescapeRustStr(s){
 
 function parseDataRs(raw){
   const clean = stripRustComments(raw);
-
-  // display_name() match kolları
   const displayMap = {};
   const fnMatch = clean.match(/pub\s+fn\s+display_name\b[^{]*\{/);
   if (fnMatch){
@@ -1859,7 +2261,6 @@ function parseDataRs(raw){
     }
   }
 
-  // PACKAGES dizisi
   const packages = [];
   const pkgDecl = clean.match(/pub\s+const\s+PACKAGES\b[^=]*=\s*&\[/);
   if (pkgDecl){
@@ -1896,7 +2297,6 @@ function parseDataRs(raw){
   }
   if (packages.length === 0) return null;
 
-  // PROTECTED ve PROTECTED_PREFIXES
   const parseStrArray = (re) => {
     const decl = clean.match(re);
     if (!decl) return null;
@@ -1905,9 +2305,7 @@ function parseDataRs(raw){
     const out = [];
     const sr = /"((?:\\.|[^"\\])*)"/g;
     let m;
-    while ((m = sr.exec(block)) !== null){
-      out.push(unescapeRustStr(m[1]));
-    }
+    while ((m = sr.exec(block)) !== null) out.push(unescapeRustStr(m[1]));
     return out;
   };
 
@@ -1944,6 +2342,143 @@ function pkgDesc(p){
 function groupLabel(key, fallbackLabel){
   const dict = GROUPS_I18N[state.lang] || GROUPS_I18N.en;
   return dict[key] || fallbackLabel || key;
+}
+
+/* Festive Lights (Navbar + TV Bezel) */
+function renderLights(){
+  const wrap = $("#xmas-lights");
+  if (wrap){
+    const w = Math.max(window.innerWidth, 320);
+    const count = Math.max(10, Math.min(36, Math.floor(w / 52)));
+    const swags = Math.max(2, Math.round(count / 6));
+    const sw = w / swags;
+    let pathD = "M0,2";
+    for (let i = 0; i < swags; i++){
+      const x1 = (i + 0.5) * sw;
+      const x2 = (i + 1) * sw;
+      pathD += ` Q${x1.toFixed(1)},13 ${x2.toFixed(1)},2`;
+    }
+    let html = `<svg class="xmas-wire" viewBox="0 0 ${w} 14" preserveAspectRatio="none"><path d="${pathD}"/></svg><div class="xmas-bulbs">`;
+    for (let i = 0; i < count; i++){
+      const frac = (i + 0.5) / count;
+      const local = (frac * swags) % 1;
+      const drop = 1 + 6 * 4 * local * (1 - local);
+      const col = BULB_COLORS[i % BULB_COLORS.length];
+      const dl = ((i * 0.27) % 2.4).toFixed(2);
+      const td = (1.9 + (i % 4) * 0.35).toFixed(2);
+      const sd = (3.4 + (i % 3) * 0.7).toFixed(2);
+      html += `<span class="bulb" style="--bc:${col};--drop:${drop.toFixed(1)}px;--dl:${dl}s;--td:${td}s;--sd:${sd}s"></span>`;
+    }
+    html += `</div>`;
+    wrap.innerHTML = html;
+  }
+
+  const tvLeds = $("#tv-leds");
+  if (tvLeds && !tvLeds.childElementCount){
+    for (let i = 0; i < 18; i++){
+      const dot = document.createElement("i");
+      dot.style.setProperty("--bc", BULB_COLORS[i % BULB_COLORS.length]);
+      dot.style.setProperty("--dl", ((i * 0.22) % 2.2).toFixed(2) + "s");
+      tvLeds.appendChild(dot);
+    }
+  }
+}
+
+/* Snowfall Canvas Controller */
+const snow = (() => {
+  const canvas = $("#snow-canvas");
+  const ctx = canvas.getContext("2d");
+  let raf = null;
+  let w = 0, h = 0;
+  let flakes = [];
+
+  function shouldRun(){
+    const d = document.documentElement;
+    return !reduceMotion &&
+      !document.hidden &&
+      d.getAttribute("data-xmas") === "on" &&
+      d.getAttribute("data-xmas-snow") === "on";
+  }
+
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const target = Math.max(28, Math.min(82, Math.floor(w / 18)));
+    while (flakes.length < target){
+      flakes.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: 1.1 + Math.random() * 2.5,
+        vy: 0.45 + Math.random() * 1.1,
+        vx: (Math.random() - 0.5) * 0.45,
+        phase: Math.random() * Math.PI * 2,
+        a: 0.35 + Math.random() * 0.55
+      });
+    }
+    if (flakes.length > target) flakes.length = target;
+  }
+
+  function frame(ts){
+    if (!shouldRun()){
+      ctx.clearRect(0, 0, w, h);
+      raf = null;
+      return;
+    }
+    ctx.clearRect(0, 0, w, h);
+    const dark = currentIsDark();
+    const tSec = ts * 0.001;
+    for (let i = 0; i < flakes.length; i++){
+      const f = flakes[i];
+      f.y += f.vy;
+      f.x += f.vx + Math.sin(tSec * 0.9 + f.phase) * 0.32;
+      if (f.y > h + 6){ f.y = -6; f.x = Math.random() * w; }
+      if (f.x > w + 6) f.x = -6;
+      if (f.x < -6) f.x = w + 6;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = dark
+        ? `rgba(255,255,255,${f.a.toFixed(2)})`
+        : `rgba(110,145,195,${(f.a * 0.72).toFixed(2)})`;
+      ctx.fill();
+    }
+    raf = requestAnimationFrame(frame);
+  }
+
+  function sync(){
+    if (shouldRun()){
+      resize();
+      if (!raf) raf = requestAnimationFrame(frame);
+    } else {
+      if (raf){ cancelAnimationFrame(raf); raf = null; }
+      ctx.clearRect(0, 0, w, h);
+    }
+  }
+
+  window.addEventListener("resize", () => { if (shouldRun()) resize(); });
+  document.addEventListener("visibilitychange", sync);
+  return { sync };
+})();
+
+function syncXmasUI(){
+  const d = document.documentElement;
+  const on = d.getAttribute("data-xmas") === "on";
+  const lightsOn = d.getAttribute("data-xmas-lights") !== "off";
+  const snowOn = d.getAttribute("data-xmas-snow") !== "off";
+  $("#xmas-toggle").setAttribute("aria-pressed", String(on));
+  $("#toggle-lights").setAttribute("aria-pressed", String(lightsOn));
+  $("#toggle-snow").setAttribute("aria-pressed", String(snowOn));
+  if (on && lightsOn) renderLights();
+  snow.sync();
+}
+
+function setXmasAttr(key, val, lsKey){
+  document.documentElement.setAttribute(key, val);
+  try { localStorage.setItem(lsKey, val); } catch (e) {}
+  syncXmasUI();
 }
 
 const BLOAT = TILES.filter(x => x.b).length;
@@ -2008,13 +2543,34 @@ function renderGuards(){
 
 function updateDemo(){
   const ok = $("#ok");
-  ok.textContent = state.removed ? t("undo") : t("ok");
-  ok.setAttribute("aria-label", state.removed ? t("aria_restore") : t("aria_remove"));
-  $("#demo-hint").textContent = state.removed ? t("hint_after") : t("hint_before");
-  $("#tv-count").textContent = t("tv_apps", { n: state.removed ? TOTAL - BLOAT : TOTAL });
-  $("#tv-status").innerHTML = state.removed
-    ? "<b>" + escHtml(t("tv_after", { n: BLOAT })) + "</b>"
-    : escHtml(t("tv_before", { n: BLOAT }));
+  const isFr = state.demoMode === "freeze";
+  $$("[data-dmode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.dmode === state.demoMode)));
+  ok.classList.toggle("is-freeze", isFr);
+  $("#tv-dot").classList.toggle("is-ice", isFr);
+
+  if (state.removed){
+    ok.textContent = isFr ? t("undo_fr") : t("undo_rm");
+    ok.setAttribute("aria-label", t("aria_restore"));
+    $("#demo-hint").textContent = isFr ? t("hint_after_fr") : t("hint_after_rm");
+    $("#tv-count").textContent = isFr ? t("tv_apps_active", { n: TOTAL - BLOAT }) : t("tv_apps", { n: TOTAL - BLOAT });
+    $("#tv-status").innerHTML = "<b>" + escHtml(t(isFr ? "tv_after_fr" : "tv_after_rm", { n: BLOAT })) + "</b>";
+  } else {
+    ok.textContent = isFr ? t("ok_fr") : t("ok_rm");
+    ok.setAttribute("aria-label", isFr ? t("aria_freeze") : t("aria_remove"));
+    $("#demo-hint").textContent = isFr ? t("hint_before_fr") : t("hint_before_rm");
+    $("#tv-count").textContent = t("tv_apps", { n: TOTAL });
+    $("#tv-status").innerHTML = escHtml(t("tv_before", { n: BLOAT }));
+  }
+}
+
+function resetDemoVisuals(){
+  $$(".tile", $("#tv-grid")).forEach(el => {
+    el.getAnimations().forEach(a => a.cancel());
+    el.hidden = false;
+    el.classList.remove("is-frozen");
+  });
+  state.removed = false;
+  updateDemo();
 }
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -2040,6 +2596,25 @@ async function toggleDemo(){
   const tiles = $$(".tile", $("#tv-grid"));
   const bloat = tiles.filter(el => el.dataset.b === "1");
   const keep = tiles.filter(el => el.dataset.b !== "1");
+
+  if (state.demoMode === "freeze"){
+    if (!state.removed){
+      for (let i = 0; i < bloat.length; i++){
+        bloat[i].classList.add("is-frozen");
+        if (!reduceMotion) await wait(55);
+      }
+      state.removed = true;
+    } else {
+      for (let i = bloat.length - 1; i >= 0; i--){
+        bloat[i].classList.remove("is-frozen");
+        if (!reduceMotion) await wait(40);
+      }
+      state.removed = false;
+    }
+    updateDemo();
+    state.busy = false;
+    return;
+  }
 
   if (!state.removed) {
     if (!reduceMotion) {
@@ -2223,37 +2798,26 @@ function renderPackages(){
 }
 
 function renderTerminal(){
-  const ver = state.version ? state.version.replace(/^v/i, "") : "1.0.x";
+  const ver = state.version ? state.version.replace(/^v/i, "") : "1.1.0";
   const port = state.adbPort || 5555;
   const safeSamples = state.packages.filter(p => !p.optional).slice(0, 3);
-  const optSample = state.packages.find(p => p.pkg === "com.netflix.ninja") || state.packages.find(p => p.optional);
   const isTr = state.lang === "tr";
 
   const lines = [];
   lines.push(`<span class="w">Mi Box Debloater v${escHtml(ver)}</span>`);
-  lines.push(`<span class="c">${isTr ? "=== MI BOX DEBLOATER &amp; OPTİMİZER ===" : "=== MI BOX DEBLOATER &amp; OPTIMIZER ==="}</span>`);
-  lines.push(`${isTr ? "Cihaza bağlanılıyor" : "Connecting to device"} (192.168.1.45:${escHtml(port)})... <span class="g">[OK]</span>`);
-  lines.push(`<span class="g">${isTr ? "Bağlantı başarılı!" : "Connection successful!"}</span>`);
+  lines.push(`<span class="d">Model: MiTV-AFKR0 | Android: 14 | /data: 2.3 GB / 4.3 GB | RAM: 932/1915 MB</span>`);
+  lines.push(`${isTr ? "Cihaza bağlanılıyor:" : "Connecting:"} 192.168.1.45:${escHtml(port)} <span class="g">[OK]</span>`);
+  lines.push(`<span class="c">${isTr ? "Profil yüklendi: mibox_profile_salon.json (3 paket seçildi)" : "Profile loaded: mibox_profile_livingroom.json (3 selected)"}</span>`);
   lines.push("");
-  lines.push(`<span class="w">${isTr ? "Bulunan paketler:" : "Packages found:"}</span>`);
-  safeSamples.forEach(p => {
-    lines.push(`  <span class="c">[${escHtml(groupLabel(p.catKey, p.catLabel))}]</span> ${escHtml(p.pkg)}  (<span class="g">${isTr ? "güvenli" : "safe"}</span>)`);
+  safeSamples.forEach((p, idx) => {
+    const tag = idx === 2
+      ? `<span class="b">[${isTr ? "DONDURULDU" : "FROZEN"}]</span>`
+      : `<span class="g">[${isTr ? "TAMAM" : "DONE"}]</span>`;
+    lines.push(`<span class="d">-&gt;</span> ${escHtml(p.pkg)}  ${tag}`);
   });
-  if (optSample){
-    lines.push(`  <span class="c">[${escHtml(groupLabel(optSample.catKey, optSample.catLabel))}]</span> ${escHtml(optSample.pkg)}  (<span class="b">${isTr ? "isteğe bağlı" : "optional"}</span>)`);
-    lines.push("");
-    lines.push(`<span class="y">${escHtml(pkgDesc(optSample))} (${escHtml(optSample.pkg)}) ${isTr ? "kaldırılsın mı? (e/h):" : "remove? (y/n):"} </span>${isTr ? "h" : "n"}`);
-  }
-  lines.push("");
-  lines.push(`<span class="y">${safeSamples.length} ${isTr ? "paket kaldırılacak. Devam edilsin mi? (e/h):" : "packages will be removed. Continue? (y/n):"} </span>${isTr ? "e" : "y"}`);
-  lines.push("");
-  safeSamples.forEach(p => {
-    lines.push(`<span class="d">-&gt;</span> ${escHtml(p.pkg)}... <span class="g">[${isTr ? "TAMAM" : "DONE"}]</span>`);
-  });
-  lines.push(`<span class="w">${isTr ? `Özet: ${safeSamples.length} kaldırıldı, 0 hata, 0 atlandı.` : `Summary: ${safeSamples.length} removed, 0 failed, 0 skipped.`}</span>`);
+  lines.push(`<span class="w">${isTr ? "Özet: 2 kaldırıldı, 1 donduruldu, 0 hata, 0 atlandı." : "Summary: 2 removed, 1 frozen, 0 failed, 0 skipped."}</span>`);
   lines.push(`<span style="color:#C4B5FD">${isTr ? "Yedek kaydedildi:" : "Backup saved:"} mibox_backup_192.168.1.45_${escHtml(port)}.json</span>`);
-  lines.push("");
-  lines.push(`<span class="w g">${isTr ? "İŞLEM TAMAMLANDI!" : "PROCESS COMPLETED!"}</span>`);
+  lines.push(`<span class="g">${isTr ? "Ekran görüntüsü kaydedildi:" : "Screenshot saved:"} mibox_screenshot_192.168.1.45_${escHtml(port)}.png (412 KB)</span>`);
 
   $("#term").innerHTML = lines.join("\n");
 }
@@ -2274,8 +2838,6 @@ function renderLive(){
     badge.hidden = true;
     sep.hidden = true;
   }
-
-  $("#spec-lic-v").textContent = (state.license || "MIT") + " · Open";
 
   const fineParts = [
     t("license_word", { lic: state.license || "MIT" }),
@@ -2301,7 +2863,8 @@ function applyLang(lang){
   document.documentElement.lang = state.lang;
   $$("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
   $$("[data-i18n-alt]").forEach(el => { el.alt = t(el.dataset.i18nAlt); });
-  $$(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)));
+  $$("[data-i18n-title]").forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  $$(".seg button[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)));
   $("#search").placeholder = t("search_ph");
   $("#search").setAttribute("aria-label", t("search_ph"));
   $("#copy").textContent = t("copy");
@@ -2325,6 +2888,33 @@ function toggleTheme(){
   const next = currentIsDark() ? "light" : "dark";
   document.documentElement.setAttribute("data-theme", next);
   try { localStorage.setItem("theme", next); } catch (e) {}
+}
+
+function initScrollEffects(){
+  const bar = $("#scroll-progress");
+  const onScroll = () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
+    bar.style.width = pct.toFixed(2) + "%";
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  if (!reduceMotion && "IntersectionObserver" in window){
+    const targets = $$(".steps li, .bento .card, .safe-card");
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (en.isIntersecting){
+          en.target.classList.add("is-in");
+          obs.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
+    targets.forEach(el => {
+      el.classList.add("reveal-ready");
+      obs.observe(el);
+    });
+  }
 }
 
 async function fetchText(url){
@@ -2436,10 +3026,42 @@ function init(){
   try { lang = localStorage.getItem("lang"); } catch (e) {}
   if (!T[lang]) lang = (navigator.language || "").toLowerCase().indexOf("tr") === 0 ? "tr" : "en";
   applyLang(lang);
+  syncXmasUI();
+  initScrollEffects();
 
   $("#ok").addEventListener("click", toggleDemo);
+  $$("[data-dmode]").forEach(b => b.addEventListener("click", () => {
+    if (state.busy || state.demoMode === b.dataset.dmode) return;
+    state.demoMode = b.dataset.dmode;
+    resetDemoVisuals();
+  }));
   $("#theme-toggle").addEventListener("click", toggleTheme);
-  $$(".seg button").forEach(b => b.addEventListener("click", () => applyLang(b.dataset.lang)));
+  $("#xmas-toggle").addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-xmas") === "on" ? "off" : "on";
+    setXmasAttr("data-xmas", next, "xmas");
+  });
+  $("#close-xmas").addEventListener("click", () => setXmasAttr("data-xmas", "off", "xmas"));
+  $("#toggle-lights").addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-xmas-lights") === "off" ? "on" : "off";
+    setXmasAttr("data-xmas-lights", next, "xmas_lights");
+  });
+  $("#toggle-snow").addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-xmas-snow") === "off" ? "on" : "off";
+    setXmasAttr("data-xmas-snow", next, "xmas_snow");
+  });
+
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (document.documentElement.getAttribute("data-xmas") === "on" &&
+          document.documentElement.getAttribute("data-xmas-lights") !== "off"){
+        renderLights();
+      }
+    }, 150);
+  });
+
+  $$(".seg button[data-lang]").forEach(b => b.addEventListener("click", () => applyLang(b.dataset.lang)));
   $$("[data-os]").forEach(b => b.addEventListener("click", () => {
     state.os = b.dataset.os;
     renderOS();
