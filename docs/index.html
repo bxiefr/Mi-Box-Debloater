@@ -42,6 +42,8 @@
   --accent-ink:#FFFFFF;
   --accent-soft:rgba(255,92,26,.10);
   --accent-text:#C2410C;
+  --safe-soft:rgba(16,185,129,.12);
+  --safe-text:#047857;
   --focus:#2563EB;
   --bezel:#15171C;
   --bezel-edge:rgba(255,255,255,.12);
@@ -77,6 +79,8 @@
     --accent-ink:#140600;
     --accent-soft:rgba(255,103,38,.14);
     --accent-text:#FF8F5C;
+    --safe-soft:rgba(52,211,153,.14);
+    --safe-text:#6EE7B7;
     --focus:#60A5FA;
     --bezel:#1A1B21;
     --bezel-edge:rgba(255,255,255,.10);
@@ -106,6 +110,8 @@
   --accent-ink:#140600;
   --accent-soft:rgba(255,103,38,.14);
   --accent-text:#FF8F5C;
+  --safe-soft:rgba(52,211,153,.14);
+  --safe-text:#6EE7B7;
   --focus:#60A5FA;
   --bezel:#1A1B21;
   --bezel-edge:rgba(255,255,255,.10);
@@ -237,7 +243,8 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 }
 .btn--ghost:hover{border-color:var(--line-strong);background:var(--surface-hover)}
 .btn--small{padding:7px 12px;font-size:13px;border-radius:10px}
-.btn__meta{font-family:var(--mono);font-size:12px;font-weight:500;opacity:.85}
+.btn__meta{font-family:var(--mono);font-size:12px;font-weight:500;opacity:.88}
+.btn__meta:empty{display:none}
 .star-count:empty{display:none}
 .star-count{
   font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;
@@ -268,6 +275,8 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   font-family:var(--mono);font-size:12px;font-weight:500;color:var(--ink-2);
   margin-bottom:24px;
 }
+.status-pill a{text-decoration:none;color:var(--ink);font-weight:600}
+.status-pill a:hover{text-decoration:underline}
 .status-dot{
   width:7px;height:7px;border-radius:50%;
   background:var(--accent);
@@ -448,7 +457,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   font-family:var(--mono);font-size:11px;font-weight:500;
   text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);
 }
-.spec-val{margin-top:4px;font-weight:700;font-size:15px;letter-spacing:-.015em;color:var(--ink)}
+.spec-val{margin-top:4px;font-weight:700;font-size:15px;letter-spacing:-.015em;color:var(--ink);font-variant-numeric:tabular-nums}
 .spec-desc{margin-top:1px;font-size:12.5px;color:var(--ink-2)}
 
 /* Sections */
@@ -584,7 +593,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   margin:0;padding:18px 20px 22px;overflow-x:auto;
   font-family:var(--mono);font-size:13px;line-height:1.68;white-space:pre;
 }
-.c{color:#67E8F9}.g{color:#4ADE80}.y{color:#FACC15}.d{color:#7C879C}.w{color:#FFFFFF;font-weight:600}.o{color:#FB923C}
+.c{color:#67E8F9}.g{color:#4ADE80}.y{color:#FACC15}.d{color:#7C879C}.w{color:#FFFFFF;font-weight:600}.o{color:#FB923C}.b{color:#7DD3FC}
 
 .cli-card{
   background:var(--surface);
@@ -671,6 +680,22 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 .guard-pill::before{
   content:"";width:6px;height:6px;border-radius:50%;background:#10B981;
 }
+.guard-details{
+  margin-top:16px;padding-top:12px;
+  border-top:1px solid var(--line);
+}
+.guard-details summary{
+  cursor:pointer;font-family:var(--mono);font-size:12px;font-weight:500;
+  color:var(--ink-2);user-select:none;
+}
+.guard-details summary:hover{color:var(--ink)}
+.guard-raw{
+  display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;
+}
+.guard-raw code{
+  font-size:11.5px;padding:3px 8px;border-radius:6px;
+  background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2);
+}
 .cmd-inline{
   display:block;margin-top:14px;padding:12px 14px;
   background:var(--term);border:1px solid var(--term-line);
@@ -709,7 +734,19 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 .chip:hover{border-color:var(--line-strong);color:var(--ink)}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
-.count{margin:16px 0 10px;font-family:var(--mono);font-size:12px;color:var(--ink-3)}
+.meta-row{
+  margin:16px 0 10px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;
+}
+.count{margin:0;font-family:var(--mono);font-size:12px;color:var(--ink-3)}
+.sync-pill{
+  font-family:var(--mono);font-size:11.5px;color:var(--ink-3);
+  text-decoration:none;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.sync-pill:hover{color:var(--ink)}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--ink-3)}
+.sync-dot.is-live{background:#10B981}
 .table-wrap{
   background:var(--surface);
   border:1px solid var(--line);
@@ -738,6 +775,12 @@ code,kbd{font-family:var(--mono);font-size:.86em}
   padding:2px 8px;border-radius:6px;
   background:var(--surface-2);border:1px solid var(--line);
   font-size:11.5px;font-weight:500;color:var(--ink-2);
+}
+.pkgs .safe{
+  display:inline-block;margin-left:6px;
+  padding:2px 8px;border-radius:6px;
+  background:var(--safe-soft);
+  font-size:11.5px;font-weight:600;color:var(--safe-text);
 }
 .pkgs .opt{
   display:inline-block;margin-left:6px;
@@ -897,7 +940,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
         <span class="status-sep">·</span>
         <span>Windows · Linux · macOS</span>
         <span class="status-sep" data-version-sep hidden>·</span>
-        <span data-version-plain-badge hidden></span>
+        <a data-version-badge href="https://github.com/bxiefr/Mi-Box-Debloater/releases/latest" target="_blank" rel="noopener" hidden></a>
       </div>
 
       <h1 data-i18n="h1">Get the junk off your Mi Box.</h1>
@@ -931,7 +974,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
           </a>
         </div>
 
-        <p class="hero__fine" data-i18n="fine">MIT license · Single native binary · No Python needed</p>
+        <p class="hero__fine" id="hero-fine"></p>
       </div>
 
       <div class="stage-card" role="group" aria-labelledby="demo-label">
@@ -966,9 +1009,9 @@ code,kbd{font-family:var(--mono);font-size:.86em}
           <div class="spec-desc" data-i18n="sp1_d">No Python needed</div>
         </div>
         <div class="spec-item">
-          <div class="spec-label" data-i18n="sp2_l">Platforms</div>
-          <div class="spec-val">Win · Linux · macOS</div>
-          <div class="spec-desc" data-i18n="sp2_d">Native cross-platform</div>
+          <div class="spec-label" data-i18n="sp2_l">Packages</div>
+          <div class="spec-val" id="spec-pkgs-v"></div>
+          <div class="spec-desc" id="spec-pkgs-d"></div>
         </div>
         <div class="spec-item">
           <div class="spec-label" data-i18n="sp3_l">Safety</div>
@@ -977,7 +1020,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
         </div>
         <div class="spec-item">
           <div class="spec-label" data-i18n="sp4_l">License</div>
-          <div class="spec-val">MIT · Open</div>
+          <div class="spec-val" id="spec-lic-v">MIT · Open</div>
           <div class="spec-desc" data-i18n="sp4_d">Public GitHub builds</div>
         </div>
       </div>
@@ -1077,7 +1120,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
           </div>
           <h3 data-i18n="fc_t">Cross-platform</h3>
-          <p data-i18n="fc_d">Built to run natively on Windows, Linux, and macOS with one consistent CLI experience.</p>
+          <p data-i18n="fc_d">Built to run natively on Windows, Linux, and macOS with one consistent experience.</p>
           <div class="os-pills">
             <span class="os-pill">Windows</span>
             <span class="os-pill">Linux</span>
@@ -1122,7 +1165,7 @@ code,kbd{font-family:var(--mono);font-size:.86em}
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           </div>
           <h3 data-i18n="f4_t">ADB ready</h3>
-          <p data-i18n="f4_d">Windows builds ship with Android platform-tools (no PATH edits). On Linux and macOS, system ADB in PATH works right away.</p>
+          <p data-i18n="f4_d">Release archives bundle Android platform-tools (no PATH edits needed), and system ADB in PATH also works right away.</p>
         </article>
 
         <article class="card">
@@ -1209,6 +1252,10 @@ code,kbd{font-family:var(--mono);font-size:.86em}
           <h3 data-i18n="safe_c1_h">Protected system core</h3>
           <p data-i18n="safe_c1_p">These stay installed no matter what the package list says:</p>
           <div class="guard-list" id="guard-list"></div>
+          <details class="guard-details">
+            <summary id="guard-raw-summary"></summary>
+            <div class="guard-raw" id="guard-raw"></div>
+          </details>
         </div>
 
         <div class="safe-card">
@@ -1232,9 +1279,16 @@ code,kbd{font-family:var(--mono);font-size:.86em}
           <input class="search" id="search" type="search" autocomplete="off" spellcheck="false" aria-label="Search packages">
         </div>
         <div class="chips" id="chips" role="group" aria-label="Filter by group"></div>
+        <div class="chips" id="risk-chips" role="group" aria-label="Filter by risk"></div>
       </div>
 
-      <p class="count" id="count" aria-live="polite"></p>
+      <div class="meta-row">
+        <p class="count" id="count" aria-live="polite"></p>
+        <a class="sync-pill" id="sync-pill" href="https://github.com/bxiefr/Mi-Box-Debloater/blob/main/src/data.rs" target="_blank" rel="noopener">
+          <span class="sync-dot" id="sync-dot" aria-hidden="true"></span>
+          <span id="sync-label"></span>
+        </a>
+      </div>
       <div class="table-wrap">
         <table class="pkgs">
           <thead><tr><th scope="col" data-i18n="th_pkg">Package</th><th scope="col" data-i18n="th_what">What it is</th></tr></thead>
@@ -1285,65 +1339,170 @@ code,kbd{font-family:var(--mono);font-size:.86em}
 
 <footer class="foot">
   <div class="container foot__row">
-    <p data-i18n="disclaimer">Mi Box Debloater is not affiliated with Xiaomi or Google. It is provided as is, and you use it at your own risk. Windows builds include Android SDK Platform-Tools by Google.</p>
+    <p data-i18n="disclaimer">Mi Box Debloater is not affiliated with Xiaomi or Google. It is provided as is, and you use it at your own risk. Release builds may include Android SDK Platform-Tools by Google.</p>
     <nav aria-label="Project links">
       <a href="https://github.com/bxiefr/Mi-Box-Debloater" target="_blank" rel="noopener" data-i18n="l_src">Source</a>
       <a href="https://github.com/bxiefr/Mi-Box-Debloater/releases" target="_blank" rel="noopener" data-i18n="l_rel">Releases</a>
       <a href="https://github.com/bxiefr/Mi-Box-Debloater/issues" target="_blank" rel="noopener" data-i18n="l_bug">Report a bug</a>
-      <a href="https://github.com/bxiefr/Mi-Box-Debloater/blob/main/README.tr.md" target="_blank" rel="noopener">README (Türkçe)</a>
+      <a data-readme href="https://github.com/bxiefr/Mi-Box-Debloater/blob/main/README.md" target="_blank" rel="noopener">README</a>
     </nav>
   </div>
 </footer>
 
 <script>
 const REPO = "bxiefr/Mi-Box-Debloater";
+const DEFAULT_BRANCH = "main";
 const FALLBACK_RELEASE = "https://github.com/" + REPO + "/releases/latest";
 
-const PKGS = [
-  ["xiaomi", "com.mitv.tvhome.mitvplus", "Mi TV+", "Mi TV+"],
-  ["xiaomi", "com.xiaomi.mimusic2", "Mi Music", "Mi Music"],
-  ["xiaomi", "com.mitv.videoplayer", "Mi video player", "Mi video oynatıcı"],
-  ["xiaomi", "com.mitv.gallery", "Gallery", "Galeri"],
-  ["xiaomi", "com.xiaomi.mitv.mediaexplorer", "Media explorer", "Medya gezgini"],
-  ["xiaomi", "com.xiaomo.tv.milegal", "Legal documents app", "Yasal metin uygulaması"],
-  ["xiaomi", "com.mitv.tvhome.michannel", "Mi channel", "Mi kanal"],
-  ["xiaomi", "com.xiaomi.mibox.gamecenter", "Game center", "Oyun merkezi"],
-  ["xiaomi", "com.xiaomi.tv.recommend", "Recommendation service", "Öneri servisi"],
-  ["xiaomi", "com.xiaomi.mitv.smartshare", "Mi SmartShare (Miracast)", "Mi SmartShare (Miracast)", true],
-  ["analytics", "com.miui.tv.analytics", "Analytics service", "Analitik servisi"],
-  ["analytics", "com.xiaomi.statistic", "Statistics service", "İstatistik servisi"],
-  ["google", "com.google.android.feedback", "Feedback service", "Geri bildirim servisi"],
-  ["google", "com.google.android.partnersetup", "Partner setup", "Partner kurulumu"],
-  ["google", "com.google.android.syncadapters.calendar", "Calendar sync", "Takvim senkronu"],
-  ["google", "com.google.android.syncadapters.contacts", "Contacts sync", "Kişi senkronu"],
-  ["google", "com.google.android.videos", "Play Movies", "Play Filmler"],
-  ["google", "com.google.android.music", "Play Music", "Play Müzik"],
-  ["google", "com.google.android.play.games", "Play Games", "Play Oyunlar"],
-  ["google", "com.google.android.youtube.tvmusic", "YouTube Music TV", "YouTube Music TV"],
-  ["streaming", "com.amazon.amazonvideo.livingroom", "Prime Video", "Prime Video", true],
-  ["streaming", "com.disney.disneyplus", "Disney+", "Disney+", true],
-  ["streaming", "com.apple.atve.androidtv.appletv", "Apple TV", "Apple TV", true],
-  ["streaming", "com.netflix.ninja", "Netflix", "Netflix", true],
-  ["streaming", "com.exxen.android", "Exxen", "Exxen", true],
-  ["streaming", "com.iqiyi.i18n.tv", "iQIYI", "iQIYI", true],
-  ["streaming", "com.turkcell.ott", "TV+ by Turkcell", "Turkcell TV+", true],
-  ["streaming", "com.digiturk.iq.mobil", "Digiturk İQ", "Digiturk İQ", true],
-  ["android", "com.android.htmlviewer", "HTML viewer", "HTML görüntüleyici"],
-  ["android", "com.android.printspooler", "Print service", "Yazdırma servisi"]
-];
+/* Çeviri sözlüğü — src/data.rs içinde yeni bir paket eklersen burada olmasa bile display_name() otomatik gösterilir. */
+const DESC_I18N = {
+  "com.mitv.tvhome.atv": ["PatchWall", "PatchWall"],
+  "com.xiaomi.mitv.updateservice": ["PatchWall Update Service", "PatchWall Güncelleme Servisi"],
+  "com.mitv.tvhome.mitvplus": ["Mi TV+", "Mi TV+"],
+  "com.xiaomi.mimusic2": ["Mi Music", "Mi Music"],
+  "com.mitv.videoplayer": ["Mi video player", "Mi video oynatıcı"],
+  "com.mitv.gallery": ["Gallery", "Galeri"],
+  "com.xiaomi.mitv.mediaexplorer": ["Media explorer", "Medya gezgini"],
+  "com.xiaomo.tv.milegal": ["Legal documents app", "Yasal metin uygulaması"],
+  "com.mitv.tvhome.michannel": ["Mi channel", "Mi kanal"],
+  "com.xiaomi.mibox.gamecenter": ["Game center", "Oyun merkezi"],
+  "com.xiaomi.tv.recommend": ["Recommendation service", "Öneri servisi"],
+  "com.xiaomi.mitv.smartshare": ["Mi SmartShare (Miracast)", "Mi SmartShare (Miracast)"],
+  "com.xiaomi.wfdsinkhelperservice": ["Wi-Fi Display Helper (Miracast)", "Wi-Fi Ekran Yardımcısı (Miracast)"],
+  "com.miui.tv.analytics": ["Analytics service", "Analitik servisi"],
+  "com.xiaomi.statistic": ["Statistics service", "İstatistik servisi"],
+  "com.android.tv.feedbackconsent": ["TV Feedback Consent", "TV Geri Bildirim Onayı"],
+  "com.android.adservices.api": ["AdServices API (Android 14)", "Reklam Servisleri API (Android 14)"],
+  "com.google.android.feedback": ["Feedback service", "Geri bildirim servisi"],
+  "com.google.android.partnersetup": ["Partner setup", "Partner kurulumu"],
+  "com.google.android.syncadapters.calendar": ["Calendar sync", "Takvim senkronu"],
+  "com.google.android.syncadapters.contacts": ["Contacts sync", "Kişi senkronu"],
+  "com.google.android.videos": ["Play Movies", "Play Filmler"],
+  "com.google.android.music": ["Play Music", "Play Müzik"],
+  "com.google.android.play.games": ["Play Games", "Play Oyunlar"],
+  "com.google.android.youtube.tvmusic": ["YouTube Music TV", "YouTube Music TV"],
+  "com.google.android.apps.mediashell": ["Google Cast (Chromecast)", "Google Cast (Chromecast)"],
+  "com.google.android.youtube.tv": ["YouTube (optional if using SmartTube)", "YouTube (SmartTube kullananlar kaldırabilir)"],
+  "com.amazon.amazonvideo.livingroom": ["Prime Video", "Prime Video"],
+  "com.disney.disneyplus": ["Disney+", "Disney+"],
+  "com.apple.atve.androidtv.appletv": ["Apple TV", "Apple TV"],
+  "com.netflix.ninja": ["Netflix", "Netflix"],
+  "com.netflix.tokenmanager": ["Netflix Token Manager", "Netflix Token Yöneticisi"],
+  "com.exxen.android": ["Exxen", "Exxen"],
+  "com.iqiyi.i18n.tv": ["iQIYI", "iQIYI"],
+  "com.turkcell.ott": ["TV+ by Turkcell", "Turkcell TV+"],
+  "com.digiturk.iq.mobil": ["Digiturk İQ", "Digiturk İQ"],
+  "com.tcl.browser": ["BrowseHere Browser", "BrowseHere Tarayıcısı"],
+  "com.android.htmlviewer": ["HTML viewer", "HTML görüntüleyici"],
+  "com.android.printspooler": ["Print service", "Yazdırma servisi"],
+  "com.android.healthconnect.controller": ["Health Connect", "Health Connect"],
+  "com.android.health.connect.backuprestore": ["Health Connect Backup", "Health Connect Yedekleme"],
+  "com.android.federatedcompute.services": ["Federated Compute Services", "Federated Compute Servisleri"],
+  "android.autoinstalls.config.soc.amlogic": ["Device Auto-Install Config (Amlogic)", "Cihaz Otomatik Kurulum Ayarı (Amlogic)"]
+};
 
-const GROUPS = {
+const GROUPS_I18N = {
   en: { all: "All", xiaomi: "Xiaomi", analytics: "Analytics", google: "Google", streaming: "Streaming", android: "Android" },
   tr: { all: "Tümü", xiaomi: "Xiaomi", analytics: "Analitik", google: "Google", streaming: "Yayın", android: "Android" }
 };
 
-const GUARDS = {
-  en: ["Launcher", "System Settings", "Play Services", "Play Store", "Chromecast", "Voice Search", "Keyboard", "WebView", "Remote & Bluetooth", "System Updater", "Amlogic Core"],
-  tr: ["Launcher", "Sistem Ayarları", "Play Hizmetleri", "Play Store", "Chromecast", "Sesli Arama", "Klavye", "WebView", "Kumanda ve Bluetooth", "Sistem Güncelleyici", "Amlogic Sistem Paketleri"]
+const GUARD_LABELS = {
+  "com.google.android.gms": ["Play Services", "Play Hizmetleri"],
+  "com.google.android.gsf": ["Google Services Framework", "Google Hizmetleri Çerçevesi"],
+  "com.android.vending": ["Play Store", "Play Store"],
+  "com.google.android.tvlauncher": ["Launcher", "Launcher"],
+  "com.google.android.leanbacklauncher": ["Launcher", "Launcher"],
+  "com.google.android.apps.tv.launcherx": ["Launcher", "Launcher"],
+  "com.android.settings": ["System Settings", "Sistem Ayarları"],
+  "com.android.tv.settings": ["System Settings", "Sistem Ayarları"],
+  "com.xiaomi.gtv.settings": ["System Settings", "Sistem Ayarları"],
+  "com.android.systemui": ["System UI", "Sistem Arayüzü"],
+  "com.android.providers.settings": ["Settings Storage", "Ayar Deposu"],
+  "com.google.android.tv.remote.service": ["Remote & Bluetooth", "Kumanda ve Bluetooth"],
+  "com.mi.bluetooth": ["Remote & Bluetooth", "Kumanda ve Bluetooth"],
+  "com.google.android.katniss": ["Voice Search", "Sesli Arama"],
+  "com.google.android.inputmethod.latin": ["Keyboard", "Klavye"],
+  "com.google.android.webview": ["WebView", "WebView"],
+  "com.google.android.packageinstaller": ["Package Installer", "Paket Yükleyici"],
+  "com.google.android.permissioncontroller": ["Permissions", "İzin Denetleyici"],
+  "com.google.android.tungsten.setupwraith": ["Setup Wizard", "Kurulum Sihirbazı"],
+  "com.google.android.tts": ["Text-to-Speech", "Metin Okuma"],
+  "com.android.providers.tv": ["System Providers", "Sistem Sağlayıcıları"],
+  "com.android.providers.media": ["System Providers", "Sistem Sağlayıcıları"],
+  "com.android.providers.downloads": ["System Providers", "Sistem Sağlayıcıları"],
+  "com.android.providers.contacts": ["System Providers", "Sistem Sağlayıcıları"],
+  "com.android.shell": ["Core System", "Çekirdek Sistem"],
+  "android": ["Core System", "Çekirdek Sistem"],
+  "mitv.service": ["Core System", "Çekirdek Sistem"],
+  "com.mitv.tvhome.oemtab": ["Core System", "Çekirdek Sistem"],
+  "com.xiaomi.android.tvsetup.partnercustomizer": ["Core System", "Çekirdek Sistem"]
 };
 
+/* Ağ erişimi başarısız olursa devreye giren yedek (fallback) veri — src/data.rs yüklendiğinde otomatik güncellenir. */
+const FALLBACK_PKGS = [
+  { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.mitv.tvhome.atv", optional: false, display: "PatchWall" },
+  { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.xiaomi.mitv.updateservice", optional: false, display: "PatchWall Update Service" },
+  { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.mitv.tvhome.michannel", optional: false, display: "com.mitv.tvhome.michannel" },
+  { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.xiaomi.mibox.gamecenter", optional: false, display: "com.xiaomi.mibox.gamecenter" },
+  { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.xiaomi.tv.recommend", optional: false, display: "com.xiaomi.tv.recommend" },
+  { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.mitv.tvhome.mitvplus", optional: false, display: "com.mitv.tvhome.mitvplus" },
+  { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.xiaomi.mimusic2", optional: false, display: "com.xiaomi.mimusic2" },
+  { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.mitv.videoplayer", optional: false, display: "com.mitv.videoplayer" },
+  { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.mitv.gallery", optional: false, display: "com.mitv.gallery" },
+  { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.xiaomi.mitv.mediaexplorer", optional: false, display: "com.xiaomi.mitv.mediaexplorer" },
+  { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.xiaomo.tv.milegal", optional: false, display: "com.xiaomo.tv.milegal" },
+  { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.xiaomi.mitv.smartshare", optional: true, display: "Mi SmartShare (Miracast)" },
+  { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.xiaomi.wfdsinkhelperservice", optional: true, display: "Wi-Fi Display Helper (Miracast)" },
+  { catKey: "analytics", catLabel: "Analytics", pkg: "com.miui.tv.analytics", optional: false, display: "com.miui.tv.analytics" },
+  { catKey: "analytics", catLabel: "Analytics", pkg: "com.xiaomi.statistic", optional: false, display: "com.xiaomi.statistic" },
+  { catKey: "analytics", catLabel: "Analytics", pkg: "com.android.tv.feedbackconsent", optional: false, display: "TV Feedback Consent" },
+  { catKey: "analytics", catLabel: "Analytics", pkg: "com.android.adservices.api", optional: true, display: "AdServices API (Android 14)" },
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.feedback", optional: false, display: "com.google.android.feedback" },
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.partnersetup", optional: false, display: "com.google.android.partnersetup" },
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.syncadapters.calendar", optional: false, display: "com.google.android.syncadapters.calendar" },
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.syncadapters.contacts", optional: false, display: "com.google.android.syncadapters.contacts" },
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.videos", optional: false, display: "com.google.android.videos" },
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.music", optional: false, display: "com.google.android.music" },
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.play.games", optional: false, display: "com.google.android.play.games" },
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.youtube.tvmusic", optional: false, display: "com.google.android.youtube.tvmusic" },
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.apps.mediashell", optional: true, display: "Google Cast (Chromecast)" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.google.android.youtube.tv", optional: true, display: "YouTube (SmartTube kullananlar kaldırabilir)" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.amazon.amazonvideo.livingroom", optional: true, display: "Prime Video" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.disney.disneyplus", optional: true, display: "Disney+" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.apple.atve.androidtv.appletv", optional: true, display: "Apple TV" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.netflix.ninja", optional: true, display: "Netflix" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.netflix.tokenmanager", optional: true, display: "Netflix Token Manager" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.exxen.android", optional: true, display: "Exxen" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.iqiyi.i18n.tv", optional: true, display: "iQIYI" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.turkcell.ott", optional: true, display: "TV+ (Turkcell)" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.digiturk.iq.mobil", optional: true, display: "Digiturk İQ" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.tcl.browser", optional: true, display: "BrowseHere Browser" },
+  { catKey: "android", catLabel: "Android", pkg: "com.android.htmlviewer", optional: false, display: "com.android.htmlviewer" },
+  { catKey: "android", catLabel: "Android", pkg: "com.android.printspooler", optional: false, display: "com.android.printspooler" },
+  { catKey: "android", catLabel: "Android", pkg: "com.android.healthconnect.controller", optional: false, display: "Health Connect" },
+  { catKey: "android", catLabel: "Android", pkg: "com.android.health.connect.backuprestore", optional: false, display: "Health Connect Backup" },
+  { catKey: "android", catLabel: "Android", pkg: "com.android.federatedcompute.services", optional: false, display: "Federated Compute Services" },
+  { catKey: "android", catLabel: "Android", pkg: "android.autoinstalls.config.soc.amlogic", optional: true, display: "Device Auto-Install Config (Amlogic)" }
+];
+
+const FALLBACK_PROTECTED = [
+  "com.google.android.gms", "com.google.android.gsf", "com.android.vending",
+  "com.google.android.tvlauncher", "com.google.android.leanbacklauncher",
+  "com.android.settings", "com.android.systemui", "com.android.providers.settings",
+  "com.google.android.tv.remote.service", "mitv.service", "com.mitv.tvhome.oemtab",
+  "com.xiaomi.gtv.settings", "com.mi.bluetooth", "com.xiaomi.android.tvsetup.partnercustomizer",
+  "com.google.android.apps.tv.launcherx", "com.google.android.katniss",
+  "com.google.android.inputmethod.latin", "com.google.android.webview",
+  "com.google.android.packageinstaller", "com.google.android.permissioncontroller",
+  "com.google.android.tungsten.setupwraith", "com.google.android.tts",
+  "com.android.tv.settings", "com.android.providers.tv", "com.android.providers.media",
+  "com.android.providers.downloads", "com.android.shell", "com.android.providers.contacts",
+  "android"
+];
+const FALLBACK_PROTECTED_PREFIXES = ["com.droidlogic"];
+
 const TILES = [
-  { l: "Mi TV+", b: 1, c: "#54477C" },
+  { l: "PatchWall", b: 1, c: "#54477C" },
   { i: "tile_settings", b: 0, c: "#28303E" },
   { l: "Mi Music", b: 1, c: "#7C5244" },
   { l: "Prime Video", b: 1, c: "#345F7A" },
@@ -1351,58 +1510,11 @@ const TILES = [
   { i: "tile_gallery", b: 1, c: "#6E6D37" },
   { l: "Disney+", b: 1, c: "#7E3654" },
   { l: "Mi Video", b: 1, c: "#296963" },
-  { l: "Chromecast", b: 0, c: "#26518E" },
+  { l: "Mi TV+", b: 1, c: "#26518E" },
   { l: "Apple TV", b: 1, c: "#825F25" },
   { l: "Game Center", b: 1, c: "#42547D" },
   { l: "YouTube Music", b: 1, c: "#634263" }
 ];
-
-const TERM = {
-  en: `<span class="w">Mi Box Debloater v<span data-version-plain>1.0.2</span></span>
-<span class="c">=== MI BOX DEBLOATER &amp; OPTIMIZER ===</span>
-Connecting to device (192.168.1.45:5555)... <span class="g">[OK]</span>
-<span class="g">Connection successful!</span>
-
-<span class="w">Packages found:</span>
-  <span class="c">[Xiaomi]</span> com.mitv.tvhome.mitvplus  (<span class="g">safe</span>)
-  <span class="c">[Xiaomi]</span> com.xiaomi.mimusic2  (<span class="g">safe</span>)
-  <span class="c">[Analytics]</span> com.miui.tv.analytics  (<span class="g">safe</span>)
-  <span class="c">[Streaming]</span> com.netflix.ninja  (<span style="color:#7DD3FC">optional</span>)
-
-<span class="y">Remove Netflix (com.netflix.ninja)? (y/n): </span>n
-
-<span class="y">3 packages will be removed. Continue? (y/n): </span>y
-
-<span class="d">-&gt;</span> com.mitv.tvhome.mitvplus... <span class="g">[DONE]</span>
-<span class="d">-&gt;</span> com.xiaomi.mimusic2... <span class="g">[DONE]</span>
-<span class="d">-&gt;</span> com.miui.tv.analytics... <span class="g">[DONE]</span>
-<span class="w">Summary: 3 removed, 0 failed, 0 skipped.</span>
-<span style="color:#C4B5FD">Backup saved: mibox_backup_192.168.1.45_5555_20261115_132705.json</span>
-
-<span class="w g">PROCESS COMPLETED!</span>`,
-  tr: `<span class="w">Mi Box Debloater v<span data-version-plain>1.0.2</span></span>
-<span class="c">=== MI BOX DEBLOATER &amp; OPTİMİZER ===</span>
-Cihaza bağlanılıyor (192.168.1.45:5555)... <span class="g">[OK]</span>
-<span class="g">Bağlantı başarılı!</span>
-
-<span class="w">Bulunan paketler:</span>
-  <span class="c">[Xiaomi]</span> com.mitv.tvhome.mitvplus  (<span class="g">güvenli</span>)
-  <span class="c">[Xiaomi]</span> com.xiaomi.mimusic2  (<span class="g">güvenli</span>)
-  <span class="c">[Analytics]</span> com.miui.tv.analytics  (<span class="g">güvenli</span>)
-  <span class="c">[Streaming]</span> com.netflix.ninja  (<span style="color:#7DD3FC">isteğe bağlı</span>)
-
-<span class="y">Netflix (com.netflix.ninja) kaldırılsın mı? (e/h): </span>h
-
-<span class="y">3 paket kaldırılacak. Devam edilsin mi? (e/h): </span>e
-
-<span class="d">-&gt;</span> com.mitv.tvhome.mitvplus... <span class="g">[TAMAM]</span>
-<span class="d">-&gt;</span> com.xiaomi.mimusic2... <span class="g">[TAMAM]</span>
-<span class="d">-&gt;</span> com.miui.tv.analytics... <span class="g">[TAMAM]</span>
-<span class="w">Özet: 3 kaldırıldı, 0 hata, 0 atlandı.</span>
-<span style="color:#C4B5FD">Yedek kaydedildi: mibox_backup_192.168.1.45_5555_20261115_132705.json</span>
-
-<span class="w g">İŞLEM TAMAMLANDI!</span>`
-};
 
 const T = {
   en: {
@@ -1416,7 +1528,6 @@ const T = {
     dl_macos: "Download for macOS",
     dl_linux: "Download for Linux",
     source: "View the source",
-    fine: "MIT license · Single native binary · No Python needed",
     demo_label: "Try it on a Mi Box home screen",
     tv_home: "Home", tv_apps: "{n} apps",
     tv_before: "{n} preinstalled apps you didn't ask for",
@@ -1427,9 +1538,16 @@ const T = {
     hint_after: "Click Undo to restore them from backup.",
     tile_settings: "Settings", tile_gallery: "Gallery",
     sp1_l: "Setup", sp1_v: "Standalone", sp1_d: "No Python needed",
-    sp2_l: "Platforms", sp2_d: "Native cross-platform",
+    sp2_l: "Packages",
     sp3_l: "Safety", sp3_v: "JSON Backup", sp3_d: "Saved before removal",
     sp4_l: "License", sp4_d: "Public GitHub builds",
+    spec_pkgs_v: "{n} packages",
+    spec_pkgs_d: "{s} safe · {o} optional",
+    license_word: "{lic} license",
+    pkgs_word: "{n} packages",
+    prot_word: "{n} protected",
+    dl_word: "{n} downloads",
+    updated_word: "Updated {d}",
     how_eye: "Workflow",
     how_h: "Three steps, clean setup",
     s1_h: "Turn on debugging on the Mi Box",
@@ -1444,11 +1562,11 @@ const T = {
     f0_t: "Built with Rust",
     f0_d: "No Python interpreter, no virtual environments, and no PyInstaller bundle overhead. It compiles into a single fast binary with instant startup and predictable behavior.",
     fc_t: "Cross-platform",
-    fc_d: "Built to run natively on Windows, Linux, and macOS with one consistent CLI experience.",
+    fc_d: "Built to run natively on Windows, Linux, and macOS with one consistent experience.",
     f1_t: "Backup and restore", f1_d: "A JSON backup is saved before anything is removed. One menu choice brings every package back.",
     f2_t: "Dry run", f2_d: "Preview exactly what would be removed while changing nothing on your device.",
     f3_t: "Protected packages", f3_d: "The launcher, settings, Play Services and other system parts are skipped even if they end up on the list.",
-    f4_t: "ADB ready", f4_d: "Windows builds ship with Android platform-tools (no PATH edits). On Linux and macOS, system ADB in PATH works right away.",
+    f4_t: "ADB ready", f4_d: "Release archives bundle Android platform-tools (no PATH edits needed), and system ADB in PATH also works right away.",
     f5_t: "Honest results & logs", f5_d: "Every package shows done or failed with ADB's real message, and a log is saved to mibox_debloater.log.",
     f6_t: "Package export", f6_d: "Save everything installed on your device to a text file — handy for bug reports and pull requests.",
     f7_t: "Optional dexopt", f7_d: "Compiling every app takes 10 to 30 minutes on a Mi Box, so the tool always asks before starting.",
@@ -1469,14 +1587,22 @@ const T = {
     safe_c1_p: "These stay installed no matter what the package list says:",
     safe_c2_h: "Reversible user-level removal",
     safe_c2_p: "Packages are removed for the current user only. The system partition stays completely untouched, and a factory reset restores every system app.",
+    safe_raw_toggle: "Show all {n} protected package IDs from src/data.rs",
     pkg_eye: "Reference",
     pkg_h: "Everything it removes",
-    pkg_lead: "{n} packages. Only the ones actually installed on your device are listed and removed.",
+    pkg_lead: "{n} packages ({s} safe, {o} optional). Only the ones actually installed on your device are listed and removed.",
     search_ph: "Search packages...",
     th_pkg: "Package", th_what: "What it is",
+    safe_tag: "safe",
     opt_tag: "asked first",
+    risk_all: "All risks",
+    risk_safe: "Safe",
+    risk_opt: "Asked first",
     showing: "Showing {a} of {b} packages",
-    empty: "No package matches. Clear the search to see all {n}.",
+    sync_live: "Synced live from src/data.rs",
+    sync_local: "Synced from local src/data.rs",
+    sync_fallback: "Offline snapshot (src/data.rs)",
+    empty: "No package matches. Clear the search or filters to see all {n}.",
     pkg_note: "Streaming apps and optional features like SmartShare aren't everyone's definition of bloat, so the tool asks about each one and pressing ENTER keeps it.",
     faq_h: "Questions",
     q1: "Do I need to install Python or ADB?",
@@ -1493,8 +1619,8 @@ const T = {
     a6: "It compiles every app and can take 10 to 30 minutes on a Mi Box. Most of the speed-up comes from removing bloat and shortening animations.",
     final_h: "Did it help? Leave a star.",
     final_p: "Stars help other Mi Box owners discover the tool.",
-    disclaimer: "Mi Box Debloater is not affiliated with Xiaomi or Google. It is provided as is, and you use it at your own risk. Windows builds include Android SDK Platform-Tools by Google.",
-    l_src: "Source", l_rel: "Releases", l_bug: "Report a bug"
+    disclaimer: "Mi Box Debloater is not affiliated with Xiaomi or Google. It is provided as is, and you use it at your own risk. Release builds may include Android SDK Platform-Tools by Google.",
+    l_src: "Source", l_rel: "Releases", l_bug: "Report a bug", readme_lbl: "README (English)"
   },
   tr: {
     skip: "İçeriğe geç",
@@ -1507,7 +1633,6 @@ const T = {
     dl_macos: "macOS için indir",
     dl_linux: "Linux için indir",
     source: "Kaynak koduna bak",
-    fine: "MIT lisansı · Tek yerel binary · Python gerekmez",
     demo_label: "Bir Mi Box ana ekranında dene",
     tv_home: "Ana ekran", tv_apps: "{n} uygulama",
     tv_before: "Senin yüklemediğin {n} uygulama",
@@ -1518,9 +1643,16 @@ const T = {
     hint_after: "Yedekten geri getirmek için Geri al'a tıkla.",
     tile_settings: "Ayarlar", tile_gallery: "Galeri",
     sp1_l: "Kurulum", sp1_v: "Tek dosya", sp1_d: "Python gerekmez",
-    sp2_l: "Platformlar", sp2_d: "Yerel çoklu platform",
+    sp2_l: "Paketler",
     sp3_l: "Güvenlik", sp3_v: "JSON Yedek", sp3_d: "Silmeden önce alınır",
     sp4_l: "Lisans", sp4_d: "Açık GitHub derlemesi",
+    spec_pkgs_v: "{n} paket",
+    spec_pkgs_d: "{s} güvenli · {o} isteğe bağlı",
+    license_word: "{lic} lisansı",
+    pkgs_word: "{n} paket",
+    prot_word: "{n} korumalı",
+    dl_word: "{n} indirme",
+    updated_word: "Güncelleme: {d}",
     how_eye: "İş Akışı",
     how_h: "Üç adım, temiz kurulum",
     s1_h: "Mi Box'ta hata ayıklamayı aç",
@@ -1535,11 +1667,11 @@ const T = {
     f0_t: "Rust ile geliştirildi",
     f0_d: "Python yorumlayıcısı, sanal ortam ya da PyInstaller yükü yok. Tek ve hızlı bir binary olarak derlenir; anında açılır ve güvenilir çalışır.",
     fc_t: "Çoklu platform",
-    fc_d: "Windows, Linux ve macOS'te tek ve tutarlı bir komut satırı deneyimiyle yerel olarak çalışır.",
+    fc_d: "Windows, Linux ve macOS'te tek ve tutarlı bir deneyimle yerel olarak çalışır.",
     f1_t: "Yedekle ve geri yükle", f1_d: "Bir şey kaldırılmadan önce JSON yedeği kaydedilir. Tek menü seçimiyle tüm paketler geri gelir.",
     f2_t: "Deneme modu", f2_d: "Cihazında hiçbir değişiklik yapmadan nelerin kaldırılacağını önceden gör.",
     f3_t: "Korumalı paketler", f3_d: "Launcher, ayarlar, Play Hizmetleri ve diğer sistem parçaları listeye girse bile atlanır.",
-    f4_t: "ADB hazır", f4_d: "Windows sürümü Android platform-tools ile gelir (PATH ayarı gerekmez). Linux ve macOS'te PATH üzerindeki sistem ADB'si doğrudan çalışır.",
+    f4_t: "ADB hazır", f4_d: "Sürüm arşivleri Android platform-tools ile birlikte gelir (PATH ayarı gerekmez); PATH üzerindeki sistem ADB'si de doğrudan çalışır.",
     f5_t: "Dürüst sonuç ve log", f5_d: "Her paket için ADB'nin gerçek mesajıyla tamam ya da hata görürsün, log mibox_debloater.log dosyasına kaydedilir.",
     f6_t: "Paket listesini aktarma", f6_d: "Cihazındaki tüm paketleri metin dosyasına kaydet — hata bildirimi ve pull request için oldukça pratik.",
     f7_t: "İsteğe bağlı dexopt", f7_d: "Tüm uygulamaları derlemek Mi Box'ta 10-30 dakika sürdüğü için araç başlamadan önce mutlaka sorar.",
@@ -1560,14 +1692,22 @@ const T = {
     safe_c1_p: "Paket listesi ne derse desin şunlar yüklü kalır:",
     safe_c2_h: "Geri alınabilir kullanıcı düzeyi kaldırma",
     safe_c2_p: "Paketler yalnızca mevcut kullanıcı için kaldırılır. Sistem bölümüne hiç dokunulmaz, fabrika ayarlarına dönmek tüm sistem uygulamalarını geri getirir.",
+    safe_raw_toggle: "src/data.rs içindeki {n} korumalı paket kimliğini göster",
     pkg_eye: "Referans",
     pkg_h: "Kaldırdığı her şey",
-    pkg_lead: "{n} paket. Sadece cihazında gerçekten yüklü olanlar listelenir ve kaldırılır.",
+    pkg_lead: "{n} paket ({s} güvenli, {o} isteğe bağlı). Sadece cihazında gerçekten yüklü olanlar listelenir ve kaldırılır.",
     search_ph: "Paket ara...",
     th_pkg: "Paket", th_what: "Ne olduğu",
+    safe_tag: "güvenli",
     opt_tag: "önce sorulur",
+    risk_all: "Tüm riskler",
+    risk_safe: "Güvenli",
+    risk_opt: "Önce sorulan",
     showing: "{b} paketin {a} tanesi gösteriliyor",
-    empty: "Eşleşen paket yok. Aramayı temizle, {n} paketin hepsini gör.",
+    sync_live: "src/data.rs dosyasından canlı çekildi",
+    sync_local: "Yerel src/data.rs dosyasından okundu",
+    sync_fallback: "Çevrimdışı yedek liste (src/data.rs)",
+    empty: "Eşleşen paket yok. Aramayı veya filtreleri temizleyip {n} paketin hepsini gör.",
     pkg_note: "Yayın uygulamaları ve SmartShare gibi isteğe bağlı özellikler herkes için gereksiz olmayabilir; araç her biri için tek tek sorar, ENTER'a basarsan yüklü kalır.",
     faq_h: "Sıkça sorulanlar",
     q1: "Python veya ADB kurmam gerekiyor mu?",
@@ -1584,8 +1724,8 @@ const T = {
     a6: "Tüm uygulamaları derler ve Mi Box'ta 10-30 dakika sürebilir. Hızlanmanın çoğu gereksizleri silmekten ve animasyonları kısaltmaktan gelir.",
     final_h: "İşine yaradı mı? Bir yıldız bırak.",
     final_p: "Yıldızlar, diğer Mi Box sahiplerinin aracı bulmasına yardım eder.",
-    disclaimer: "Mi Box Debloater, Xiaomi veya Google ile bağlantılı değildir. Olduğu gibi sunulur, kullanım riski sana aittir. Windows sürümleri Google'ın Android SDK Platform-Tools paketini içerir.",
-    l_src: "Kaynak", l_rel: "Sürümler", l_bug: "Hata bildir"
+    disclaimer: "Mi Box Debloater, Xiaomi veya Google ile bağlantılı değildir. Olduğu gibi sunulur, kullanım riski sana aittir. Sürüm paketleri Google'ın Android SDK Platform-Tools aracını içerebilir.",
+    l_src: "Kaynak", l_rel: "Sürümler", l_bug: "Hata bildir", readme_lbl: "README (Türkçe)"
   }
 };
 
@@ -1596,16 +1736,47 @@ function detectOS(){
   return "windows";
 }
 
+function detectArchSync(){
+  const ua = (navigator.userAgent || "").toLowerCase();
+  if (ua.includes("arm64") || ua.includes("aarch64")) return "arm64";
+  return "x64";
+}
+
+async function detectArchAsync(){
+  try {
+    if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === "function") {
+      const info = await navigator.userAgentData.getHighEntropyValues(["architecture"]);
+      const arch = (info.architecture || "").toLowerCase();
+      if (arch.includes("arm")) return "arm64";
+      if (arch.includes("x86") || arch.includes("amd64")) return "x64";
+    }
+  } catch (e) {}
+  return detectArchSync();
+}
+
 const state = {
   lang: "en",
   os: detectOS(),
+  arch: detectArchSync(),
+  branch: DEFAULT_BRANCH,
   removed: false,
   busy: false,
   group: "all",
+  risk: "all",
   query: "",
   stars: null,
+  downloads: 0,
+  license: "MIT",
   version: null,
-  assets: { windows: null, macos: null, linux: null }
+  releaseUrl: FALLBACK_RELEASE,
+  releaseDate: null,
+  releaseAssets: [],
+  assets: { windows: null, macos: null, linux: null },
+  packages: FALLBACK_PKGS.slice(),
+  protectedPkgs: FALLBACK_PROTECTED.slice(),
+  protectedPrefixes: FALLBACK_PROTECTED_PREFIXES.slice(),
+  adbPort: 5555,
+  syncSource: "fallback"
 };
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1616,6 +1787,164 @@ const t = (key, vars) => {
   if (vars) Object.keys(vars).forEach(k => { s = s.replace("{" + k + "}", vars[k]); });
   return s;
 };
+
+function escHtml(s){
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function safeHttpsUrl(url){
+  return typeof url === "string" && /^https:\/\//i.test(url) ? url : null;
+}
+
+function formatBytes(bytes){
+  if (!Number.isFinite(bytes) || bytes <= 0) return "";
+  const mb = bytes / (1024 * 1024);
+  if (mb >= 1) return mb.toFixed(1) + " MB";
+  return Math.max(1, Math.round(bytes / 1024)) + " KB";
+}
+
+function formatNum(n){
+  return Number(n).toLocaleString(state.lang === "tr" ? "tr-TR" : "en-US");
+}
+
+function formatDate(iso){
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString(state.lang === "tr" ? "tr-TR" : "en-US", { month: "short", year: "numeric" });
+}
+
+function stripRustComments(src){
+  return src.replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m, str) => str || "");
+}
+
+function extractDelimitedBlock(src, startIdx, openCh, closeCh){
+  let depth = 0, inStr = false, esc = false;
+  for (let i = startIdx; i < src.length; i++){
+    const ch = src[i];
+    if (inStr){
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') { inStr = true; continue; }
+    if (ch === openCh) depth++;
+    else if (ch === closeCh){
+      depth--;
+      if (depth === 0) return src.slice(startIdx + 1, i);
+    }
+  }
+  return null;
+}
+
+function unescapeRustStr(s){
+  return s.replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+}
+
+function parseDataRs(raw){
+  const clean = stripRustComments(raw);
+
+  // display_name() match kolları
+  const displayMap = {};
+  const fnMatch = clean.match(/pub\s+fn\s+display_name\b[^{]*\{/);
+  if (fnMatch){
+    const body = extractDelimitedBlock(clean, fnMatch.index + fnMatch[0].length - 1, "{", "}");
+    if (body){
+      const armRe = /"((?:\\.|[^"\\])*)"\s*=>\s*"((?:\\.|[^"\\])*)"/g;
+      let m;
+      while ((m = armRe.exec(body)) !== null){
+        displayMap[unescapeRustStr(m[1])] = unescapeRustStr(m[2]);
+      }
+    }
+  }
+
+  // PACKAGES dizisi
+  const packages = [];
+  const pkgDecl = clean.match(/pub\s+const\s+PACKAGES\b[^=]*=\s*&\[/);
+  if (pkgDecl){
+    const block = extractDelimitedBlock(clean, pkgDecl.index + pkgDecl[0].length - 1, "[", "]");
+    if (block){
+      const fnEntryRe = /\be\s*\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*(?:Risk::)?(Safe|Optional)\s*,?\s*\)/g;
+      let m;
+      while ((m = fnEntryRe.exec(block)) !== null){
+        const catLabel = m[1].trim();
+        const pkg = m[2].trim();
+        packages.push({
+          catKey: catLabel.toLowerCase(),
+          catLabel,
+          pkg,
+          optional: m[3] === "Optional",
+          display: displayMap[pkg] || pkg
+        });
+      }
+      if (packages.length === 0){
+        const structRe = /Entry\s*\{\s*category:\s*"([^"]+)"\s*,\s*pkg:\s*"([^"]+)"\s*,\s*risk:\s*(?:Risk::)?(Safe|Optional)\s*,?\s*\}/g;
+        while ((m = structRe.exec(block)) !== null){
+          const catLabel = m[1].trim();
+          const pkg = m[2].trim();
+          packages.push({
+            catKey: catLabel.toLowerCase(),
+            catLabel,
+            pkg,
+            optional: m[3] === "Optional",
+            display: displayMap[pkg] || pkg
+          });
+        }
+      }
+    }
+  }
+  if (packages.length === 0) return null;
+
+  // PROTECTED ve PROTECTED_PREFIXES
+  const parseStrArray = (re) => {
+    const decl = clean.match(re);
+    if (!decl) return null;
+    const block = extractDelimitedBlock(clean, decl.index + decl[0].length - 1, "[", "]");
+    if (!block) return null;
+    const out = [];
+    const sr = /"((?:\\.|[^"\\])*)"/g;
+    let m;
+    while ((m = sr.exec(block)) !== null){
+      out.push(unescapeRustStr(m[1]));
+    }
+    return out;
+  };
+
+  const protectedPkgs = parseStrArray(/pub\s+const\s+PROTECTED\b[^=]*=\s*&\[/);
+  const protectedPrefixes = parseStrArray(/pub\s+const\s+PROTECTED_PREFIXES\b[^=]*=\s*&\[/);
+  const portMatch = clean.match(/pub\s+const\s+DEFAULT_ADB_PORT\s*:\s*\w+\s*=\s*(\d+)/);
+
+  return {
+    packages,
+    protectedPkgs: protectedPkgs && protectedPkgs.length ? protectedPkgs : FALLBACK_PROTECTED.slice(),
+    protectedPrefixes: protectedPrefixes ? protectedPrefixes : FALLBACK_PROTECTED_PREFIXES.slice(),
+    adbPort: portMatch ? Number(portMatch[1]) : 5555
+  };
+}
+
+function parseCargoToml(src){
+  const sec = src.match(/\[package\]([\s\S]*?)(?:\n\[|$)/);
+  if (!sec) return {};
+  const body = sec[1];
+  const ver = body.match(/^\s*version\s*=\s*"([^"]+)"/m);
+  const lic = body.match(/^\s*license\s*=\s*"([^"]+)"/m);
+  return {
+    version: ver ? ver[1].trim() : null,
+    license: lic ? lic[1].trim() : null
+  };
+}
+
+function pkgDesc(p){
+  const mapped = DESC_I18N[p.pkg];
+  if (mapped) return state.lang === "tr" ? mapped[1] : mapped[0];
+  return p.display || p.pkg;
+}
+
+function groupLabel(key, fallbackLabel){
+  const dict = GROUPS_I18N[state.lang] || GROUPS_I18N.en;
+  return dict[key] || fallbackLabel || key;
+}
 
 const BLOAT = TILES.filter(x => x.b).length;
 const TOTAL = TILES.length;
@@ -1636,11 +1965,44 @@ function buildTiles(){
 function renderGuards(){
   const wrap = $("#guard-list");
   wrap.textContent = "";
-  (GUARDS[state.lang] || GUARDS.en).forEach(label => {
-    const span = document.createElement("span");
-    span.className = "guard-pill";
-    span.textContent = label;
-    wrap.appendChild(span);
+  const seen = new Set();
+  state.protectedPkgs.forEach(pkg => {
+    const lblArr = GUARD_LABELS[pkg];
+    const label = lblArr ? (state.lang === "tr" ? lblArr[1] : lblArr[0]) : pkg;
+    if (!seen.has(label)){
+      seen.add(label);
+      const span = document.createElement("span");
+      span.className = "guard-pill";
+      span.textContent = label;
+      wrap.appendChild(span);
+    }
+  });
+  state.protectedPrefixes.forEach(pref => {
+    const label = pref === "com.droidlogic"
+      ? (state.lang === "tr" ? "Amlogic Sistem Paketleri" : "Amlogic Core") + " (" + pref + "*)"
+      : pref + "*";
+    if (!seen.has(label)){
+      seen.add(label);
+      const span = document.createElement("span");
+      span.className = "guard-pill";
+      span.textContent = label;
+      wrap.appendChild(span);
+    }
+  });
+
+  const totalRaw = state.protectedPkgs.length + state.protectedPrefixes.length;
+  $("#guard-raw-summary").textContent = t("safe_raw_toggle", { n: totalRaw });
+  const rawWrap = $("#guard-raw");
+  rawWrap.textContent = "";
+  state.protectedPkgs.forEach(pkg => {
+    const c = document.createElement("code");
+    c.textContent = pkg;
+    rawWrap.appendChild(c);
+  });
+  state.protectedPrefixes.forEach(pref => {
+    const c = document.createElement("code");
+    c.textContent = pref + "*";
+    rawWrap.appendChild(c);
   });
 }
 
@@ -1651,8 +2013,8 @@ function updateDemo(){
   $("#demo-hint").textContent = state.removed ? t("hint_after") : t("hint_before");
   $("#tv-count").textContent = t("tv_apps", { n: state.removed ? TOTAL - BLOAT : TOTAL });
   $("#tv-status").innerHTML = state.removed
-    ? "<b>" + t("tv_after", { n: BLOAT }) + "</b>"
-    : t("tv_before", { n: BLOAT });
+    ? "<b>" + escHtml(t("tv_after", { n: BLOAT })) + "</b>"
+    : escHtml(t("tv_before", { n: BLOAT }));
 }
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -1708,99 +2070,229 @@ async function toggleDemo(){
   state.busy = false;
 }
 
+function pickBestAsset(list, osRegex, arch){
+  const valid = list.filter(a =>
+    osRegex.test(a.name) && !/\.(sha256|sha512|sig|asc|txt|json)$/i.test(a.name)
+  );
+  if (valid.length === 0) return null;
+  if (valid.length === 1) return valid[0];
+  const archRe = arch === "arm64" ? /(arm64|aarch64|apple-silicon)/i : /(x64|x86_64|amd64|intel)/i;
+  const exact = valid.filter(a => archRe.test(a.name));
+  return exact.length === 1 ? exact[0] : null;
+}
+
+function resolveAssets(){
+  const list = state.releaseAssets;
+  state.assets.windows = pickBestAsset(list, /(win|windows|\.exe$)/i, state.arch);
+  state.assets.macos = pickBestAsset(list, /(mac|macos|darwin|apple|\.dmg$)/i, state.arch);
+  state.assets.linux = pickBestAsset(list, /(linux|appimage|ubuntu)/i, state.arch);
+}
+
 function renderOS(){
   $$("[data-os]").forEach(btn => {
     btn.setAttribute("aria-pressed", String(btn.dataset.os === state.os));
   });
   const labelKey = "dl_" + state.os;
   $$("[data-dl-label]").forEach(el => { el.textContent = t(labelKey); });
-  const targetUrl = state.assets[state.os] || FALLBACK_RELEASE;
+
+  const asset = state.assets[state.os];
+  const targetUrl = (asset && safeHttpsUrl(asset.browser_download_url)) || state.releaseUrl || FALLBACK_RELEASE;
   $$("[data-download]").forEach(el => { el.href = targetUrl; });
+
+  const verParts = [];
+  if (state.version) verParts.push(state.version.startsWith("v") ? state.version : "v" + state.version);
+  if (asset && asset.size) verParts.push(formatBytes(asset.size));
+  const metaText = verParts.join(" · ");
+  $$("[data-version]").forEach(el => { el.textContent = metaText; });
 
   if (state.os === "windows") {
     $("#cli-cmd").textContent = "Mi-Box-Debloater.exe --ip 192.168.1.45 --lang " + state.lang + " --dry-run";
     $("#term-title").textContent = "Mi-Box-Debloater.exe";
     $("#cli-note").textContent = t("cli_note_win");
   } else {
-    $("#cli-cmd").textContent = "./mi-box-debloater --ip 192.168.1.45 --lang " + state.lang + " --dry-run";
-    $("#term-title").textContent = state.os === "macos" ? "mi-box-debloater — macOS" : "mi-box-debloater — Linux";
+    $("#cli-cmd").textContent = "./Mi-Box-Debloater --ip 192.168.1.45 --lang " + state.lang + " --dry-run";
+    $("#term-title").textContent = state.os === "macos" ? "Mi-Box-Debloater — macOS" : "Mi-Box-Debloater — Linux";
     $("#cli-note").textContent = t("cli_note_unix");
   }
 }
 
+function getCategoryList(){
+  const map = new Map();
+  state.packages.forEach(p => {
+    if (!map.has(p.catKey)) map.set(p.catKey, p.catLabel);
+  });
+  return map;
+}
+
 function renderChips(){
+  const cats = getCategoryList();
+  if (state.group !== "all" && !cats.has(state.group)) state.group = "all";
+
   const wrap = $("#chips");
   wrap.textContent = "";
-  Object.keys(GROUPS[state.lang]).forEach(key => {
+  const addChip = (container, attr, val, label, active) => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "chip";
-    b.dataset.group = key;
-    b.textContent = GROUPS[state.lang][key];
-    b.setAttribute("aria-pressed", String(state.group === key));
-    wrap.appendChild(b);
+    b.dataset[attr] = val;
+    b.textContent = label;
+    b.setAttribute("aria-pressed", String(active));
+    container.appendChild(b);
+  };
+  addChip(wrap, "group", "all", groupLabel("all", "All"), state.group === "all");
+  cats.forEach((rawLabel, key) => {
+    addChip(wrap, "group", key, groupLabel(key, rawLabel), state.group === key);
   });
+
+  const rwrap = $("#risk-chips");
+  rwrap.textContent = "";
+  addChip(rwrap, "risk", "all", t("risk_all"), state.risk === "all");
+  addChip(rwrap, "risk", "safe", t("risk_safe"), state.risk === "safe");
+  addChip(rwrap, "risk", "optional", t("risk_opt"), state.risk === "optional");
+}
+
+function renderSyncStatus(){
+  const dot = $("#sync-dot");
+  const lbl = $("#sync-label");
+  const pill = $("#sync-pill");
+  pill.href = "https://github.com/" + REPO + "/blob/" + encodeURIComponent(state.branch) + "/src/data.rs";
+  if (state.syncSource === "live"){
+    dot.classList.add("is-live");
+    lbl.textContent = t("sync_live");
+  } else if (state.syncSource === "local"){
+    dot.classList.add("is-live");
+    lbl.textContent = t("sync_local");
+  } else {
+    dot.classList.remove("is-live");
+    lbl.textContent = t("sync_fallback");
+  }
 }
 
 function renderPackages(){
+  const total = state.packages.length;
+  const safeCount = state.packages.filter(p => !p.optional).length;
+  const optCount = total - safeCount;
+
+  $("#pkg-lead").textContent = t("pkg_lead", { n: total, s: safeCount, o: optCount });
+  $("#spec-pkgs-v").textContent = t("spec_pkgs_v", { n: total });
+  $("#spec-pkgs-d").textContent = t("spec_pkgs_d", { s: safeCount, o: optCount });
+
   const q = state.query.trim().toLowerCase();
   const body = $("#pkg-body");
   body.textContent = "";
   let shown = 0;
-  PKGS.forEach(p => {
-    const desc = state.lang === "tr" ? p[3] : p[2];
-    if (state.group !== "all" && p[0] !== state.group) return;
-    if (q && p[1].toLowerCase().indexOf(q) === -1 && desc.toLowerCase().indexOf(q) === -1) return;
+
+  state.packages.forEach(p => {
+    if (state.group !== "all" && p.catKey !== state.group) return;
+    if (state.risk === "safe" && p.optional) return;
+    if (state.risk === "optional" && !p.optional) return;
+    const desc = pkgDesc(p);
+    if (q &&
+        !p.pkg.toLowerCase().includes(q) &&
+        !desc.toLowerCase().includes(q) &&
+        !(p.display || "").toLowerCase().includes(q)) return;
+
     const tr = document.createElement("tr");
     const a = document.createElement("td");
-    a.textContent = p[1];
+    a.textContent = p.pkg;
+
     const b = document.createElement("td");
     b.textContent = desc;
+
     const g = document.createElement("span");
     g.className = "grp";
-    g.textContent = GROUPS[state.lang][p[0]];
+    g.textContent = groupLabel(p.catKey, p.catLabel);
     b.appendChild(g);
-    if (p[4]) {
-      const o = document.createElement("span");
-      o.className = "opt";
-      o.textContent = t("opt_tag");
-      b.appendChild(o);
-    }
+
+    const badge = document.createElement("span");
+    badge.className = p.optional ? "opt" : "safe";
+    badge.textContent = p.optional ? t("opt_tag") : t("safe_tag");
+    b.appendChild(badge);
+
     tr.appendChild(a);
     tr.appendChild(b);
     body.appendChild(tr);
     shown++;
   });
-  $("#count").textContent = t("showing", { a: shown, b: PKGS.length });
+
+  $("#count").textContent = t("showing", { a: shown, b: total });
   const empty = $("#empty");
   empty.hidden = shown !== 0;
-  empty.textContent = t("empty", { n: PKGS.length });
+  empty.textContent = t("empty", { n: total });
+  renderSyncStatus();
 }
 
 function renderTerminal(){
-  $("#term").innerHTML = TERM[state.lang];
-  $$("[data-version-plain]").forEach(el => {
-    el.textContent = state.version ? state.version.replace(/^v/i, "") : "1.0.2";
+  const ver = state.version ? state.version.replace(/^v/i, "") : "1.0.x";
+  const port = state.adbPort || 5555;
+  const safeSamples = state.packages.filter(p => !p.optional).slice(0, 3);
+  const optSample = state.packages.find(p => p.pkg === "com.netflix.ninja") || state.packages.find(p => p.optional);
+  const isTr = state.lang === "tr";
+
+  const lines = [];
+  lines.push(`<span class="w">Mi Box Debloater v${escHtml(ver)}</span>`);
+  lines.push(`<span class="c">${isTr ? "=== MI BOX DEBLOATER &amp; OPTİMİZER ===" : "=== MI BOX DEBLOATER &amp; OPTIMIZER ==="}</span>`);
+  lines.push(`${isTr ? "Cihaza bağlanılıyor" : "Connecting to device"} (192.168.1.45:${escHtml(port)})... <span class="g">[OK]</span>`);
+  lines.push(`<span class="g">${isTr ? "Bağlantı başarılı!" : "Connection successful!"}</span>`);
+  lines.push("");
+  lines.push(`<span class="w">${isTr ? "Bulunan paketler:" : "Packages found:"}</span>`);
+  safeSamples.forEach(p => {
+    lines.push(`  <span class="c">[${escHtml(groupLabel(p.catKey, p.catLabel))}]</span> ${escHtml(p.pkg)}  (<span class="g">${isTr ? "güvenli" : "safe"}</span>)`);
   });
+  if (optSample){
+    lines.push(`  <span class="c">[${escHtml(groupLabel(optSample.catKey, optSample.catLabel))}]</span> ${escHtml(optSample.pkg)}  (<span class="b">${isTr ? "isteğe bağlı" : "optional"}</span>)`);
+    lines.push("");
+    lines.push(`<span class="y">${escHtml(pkgDesc(optSample))} (${escHtml(optSample.pkg)}) ${isTr ? "kaldırılsın mı? (e/h):" : "remove? (y/n):"} </span>${isTr ? "h" : "n"}`);
+  }
+  lines.push("");
+  lines.push(`<span class="y">${safeSamples.length} ${isTr ? "paket kaldırılacak. Devam edilsin mi? (e/h):" : "packages will be removed. Continue? (y/n):"} </span>${isTr ? "e" : "y"}`);
+  lines.push("");
+  safeSamples.forEach(p => {
+    lines.push(`<span class="d">-&gt;</span> ${escHtml(p.pkg)}... <span class="g">[${isTr ? "TAMAM" : "DONE"}]</span>`);
+  });
+  lines.push(`<span class="w">${isTr ? `Özet: ${safeSamples.length} kaldırıldı, 0 hata, 0 atlandı.` : `Summary: ${safeSamples.length} removed, 0 failed, 0 skipped.`}</span>`);
+  lines.push(`<span style="color:#C4B5FD">${isTr ? "Yedek kaydedildi:" : "Backup saved:"} mibox_backup_192.168.1.45_${escHtml(port)}.json</span>`);
+  lines.push("");
+  lines.push(`<span class="w g">${isTr ? "İŞLEM TAMAMLANDI!" : "PROCESS COMPLETED!"}</span>`);
+
+  $("#term").innerHTML = lines.join("\n");
 }
 
 function renderLive(){
   $$("[data-stars]").forEach(el => {
-    el.textContent = state.stars === null ? "" : Number(state.stars).toLocaleString(state.lang === "tr" ? "tr-TR" : "en-US");
+    el.textContent = state.stars === null ? "" : formatNum(state.stars);
   });
-  $$("[data-version]").forEach(el => {
-    el.textContent = state.version ? state.version : "";
-  });
-  const badge = $("[data-version-plain-badge]");
+
+  const badge = $("[data-version-badge]");
   const sep = $("[data-version-sep]");
-  if (state.version) {
-    badge.textContent = state.version;
+  if (state.version){
+    badge.textContent = state.version.startsWith("v") ? state.version : "v" + state.version;
+    badge.href = state.releaseUrl || FALLBACK_RELEASE;
     badge.hidden = false;
     sep.hidden = false;
+  } else {
+    badge.hidden = true;
+    sep.hidden = true;
   }
-  $$("[data-version-plain]").forEach(el => {
-    el.textContent = state.version ? state.version.replace(/^v/i, "") : "1.0.2";
-  });
+
+  $("#spec-lic-v").textContent = (state.license || "MIT") + " · Open";
+
+  const fineParts = [
+    t("license_word", { lic: state.license || "MIT" }),
+    t("pkgs_word", { n: state.packages.length }),
+    t("prot_word", { n: state.protectedPkgs.length + state.protectedPrefixes.length })
+  ];
+  if (state.downloads > 0) fineParts.push(t("dl_word", { n: formatNum(state.downloads) }));
+  if (state.releaseDate) fineParts.push(t("updated_word", { d: formatDate(state.releaseDate) }));
+  $("#hero-fine").textContent = fineParts.join(" · ");
+
+  const readme = $("[data-readme]");
+  if (readme){
+    const file = state.lang === "tr" ? "README.tr.md" : "README.md";
+    readme.href = "https://github.com/" + REPO + "/blob/" + encodeURIComponent(state.branch) + "/" + file;
+    readme.textContent = t("readme_lbl");
+  }
+
   renderOS();
 }
 
@@ -1812,7 +2304,6 @@ function applyLang(lang){
   $$(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)));
   $("#search").placeholder = t("search_ph");
   $("#search").setAttribute("aria-label", t("search_ph"));
-  $("#pkg-lead").textContent = t("pkg_lead", { n: PKGS.length });
   $("#copy").textContent = t("copy");
   renderGuards();
   renderChips();
@@ -1836,31 +2327,107 @@ function toggleTheme(){
   try { localStorage.setItem("theme", next); } catch (e) {}
 }
 
-function pickSingleAsset(list, regex){
-  const hits = list.filter(a => regex.test(a.name) && !/\.(sha256|sha512|sig|asc|txt|json)$/i.test(a.name));
-  return hits.length === 1 ? hits[0].browser_download_url : null;
+async function fetchText(url){
+  const r = await fetch(url, { cache: "no-cache" });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.text();
+}
+
+async function loadDataRs(){
+  const isLocal = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+  const candidates = [];
+  if (isLocal){
+    candidates.push({ url: "./src/data.rs", src: "local" });
+    candidates.push({ url: "../src/data.rs", src: "local" });
+  }
+  candidates.push({
+    url: "https://raw.githubusercontent.com/" + REPO + "/" + encodeURIComponent(state.branch) + "/src/data.rs",
+    src: "live"
+  });
+
+  for (const c of candidates){
+    try {
+      const raw = await fetchText(c.url);
+      const parsed = parseDataRs(raw);
+      if (parsed){
+        state.packages = parsed.packages;
+        state.protectedPkgs = parsed.protectedPkgs;
+        state.protectedPrefixes = parsed.protectedPrefixes;
+        state.adbPort = parsed.adbPort;
+        state.syncSource = c.src;
+        renderGuards();
+        renderChips();
+        renderPackages();
+        renderTerminal();
+        renderLive();
+        return;
+      }
+    } catch (e) {}
+  }
+}
+
+async function loadCargoToml(){
+  try {
+    const raw = await fetchText(
+      "https://raw.githubusercontent.com/" + REPO + "/" + encodeURIComponent(state.branch) + "/Cargo.toml"
+    );
+    const parsed = parseCargoToml(raw);
+    if (!state.version && parsed.version) state.version = "v" + parsed.version;
+    if (parsed.license) state.license = parsed.license;
+    renderTerminal();
+    renderLive();
+  } catch (e) {}
 }
 
 async function loadGithub(){
-  try {
-    const r = await fetch("https://api.github.com/repos/" + REPO);
-    if (r.ok) {
-      const d = await r.json();
-      if (typeof d.stargazers_count === "number") state.stars = d.stargazers_count;
-    }
-  } catch (e) {}
-  try {
-    const r = await fetch("https://api.github.com/repos/" + REPO + "/releases/latest");
-    if (r.ok) {
-      const d = await r.json();
-      if (d.tag_name) state.version = d.tag_name;
-      const assets = Array.isArray(d.assets) ? d.assets : [];
-      state.assets.windows = pickSingleAsset(assets, /(win|windows|\.exe$)/i);
-      state.assets.macos = pickSingleAsset(assets, /(mac|macos|darwin|apple|\.dmg$)/i);
-      state.assets.linux = pickSingleAsset(assets, /(linux|appimage|ubuntu)/i);
-    }
-  } catch (e) {}
+  const [arch] = await Promise.all([
+    detectArchAsync(),
+    (async () => {
+      try {
+        const r = await fetch("https://api.github.com/repos/" + REPO);
+        if (r.ok){
+          const d = await r.json();
+          if (typeof d.stargazers_count === "number") state.stars = d.stargazers_count;
+          if (d.default_branch) state.branch = d.default_branch;
+          if (d.license && d.license.spdx_id && d.license.spdx_id !== "NOASSERTION"){
+            state.license = d.license.spdx_id;
+          }
+        }
+      } catch (e) {}
+    })(),
+    (async () => {
+      try {
+        const r = await fetch("https://api.github.com/repos/" + REPO + "/releases?per_page=100");
+        if (r.ok){
+          const list = await r.json();
+          if (Array.isArray(list)){
+            let totalDl = 0;
+            list.forEach(rel => {
+              (rel.assets || []).forEach(a => {
+                if (typeof a.download_count === "number") totalDl += a.download_count;
+              });
+            });
+            state.downloads = totalDl;
+
+            const latest = list.find(rel => !rel.draft && !rel.prerelease) || list.find(rel => !rel.draft);
+            if (latest){
+              if (latest.tag_name) state.version = latest.tag_name;
+              if (safeHttpsUrl(latest.html_url)) state.releaseUrl = latest.html_url;
+              if (latest.published_at) state.releaseDate = latest.published_at;
+              state.releaseAssets = Array.isArray(latest.assets) ? latest.assets : [];
+            }
+          }
+        }
+      } catch (e) {}
+    })()
+  ]);
+
+  state.arch = arch;
+  resolveAssets();
+  renderTerminal();
   renderLive();
+
+  await Promise.all([loadDataRs(), loadCargoToml()]);
 }
 
 function init(){
@@ -1881,6 +2448,13 @@ function init(){
     const b = e.target.closest("button[data-group]");
     if (!b) return;
     state.group = b.dataset.group;
+    renderChips();
+    renderPackages();
+  });
+  $("#risk-chips").addEventListener("click", e => {
+    const b = e.target.closest("button[data-risk]");
+    if (!b) return;
+    state.risk = b.dataset.risk;
     renderChips();
     renderPackages();
   });
