@@ -18,6 +18,7 @@ use data::{is_protected, Risk, PACKAGES};
 use worker::{DebloatJob, JobKind, Level, Msg, Reporter, Scan};
 
 const IP_FILE: &str = "mibox_debloater.ip";
+const ICON_PNG: &[u8] = include_bytes!("../assets/mbd_256.png");
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Lang {
@@ -46,6 +47,7 @@ struct LogLine {
 
 struct App {
     adb: Option<Adb>,
+    icon_tex: Option<egui::TextureHandle>,
     lang: Lang,
     tab: Tab,
     ip: String,
@@ -88,16 +90,25 @@ impl Lang {
 }
 
 impl App {
-    fn new(cc: &eframe::CreationContext<'_>) -> Self {
+    fn new(cc: &eframe::CreationContext<'_>, icon: Option<egui::IconData>) -> Self {
         let mut style = (*cc.egui_ctx.global_style()).clone();
         style.spacing.item_spacing = egui::vec2(8.0, 6.0);
         style.spacing.button_padding = egui::vec2(10.0, 5.0);
         cc.egui_ctx.set_global_style(style);
 
+        let icon_tex = icon.map(|data| {
+            let image = egui::ColorImage::from_rgba_unmultiplied(
+                [data.width as usize, data.height as usize],
+                &data.rgba,
+            );
+            cc.egui_ctx.load_texture("app_icon", image, egui::TextureOptions::LINEAR)
+        });
+
         let (tx, rx) = channel();
         let adb = adb::locate_adb().map(|(p, bundled)| Adb::with_bundled(p, bundled));
         let mut app = Self {
             adb,
+            icon_tex,
             lang: Lang::Tr,
             tab: Tab::Debloat,
             ip: std::fs::read_to_string(IP_FILE).unwrap_or_default().trim().to_string(),
@@ -274,6 +285,9 @@ impl App {
         egui::Panel::top("top").show(root, |ui| {
             ui.add_space(6.0);
             ui.horizontal(|ui| {
+                if let Some(tex) = &self.icon_tex {
+                    ui.add(egui::Image::from_texture((tex.id(), egui::vec2(26.0, 26.0))));
+                }
                 ui.heading("Mi Box Debloater");
                 ui.label(RichText::new(format!("v{}", env!("CARGO_PKG_VERSION"))).weak());
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -693,13 +707,28 @@ impl eframe::App for App {
     }
 }
 
+fn load_icon() -> Option<egui::IconData> {
+    eframe::icon_data::from_png_bytes(ICON_PNG).ok()
+}
+
 fn main() -> eframe::Result {
+    let icon = load_icon();
+    let mut viewport = egui::ViewportBuilder::default()
+        .with_title("Mi Box Debloater")
+        .with_app_id("mi-box-debloater")
+        .with_inner_size([980.0, 740.0])
+        .with_min_inner_size([760.0, 520.0]);
+    if let Some(data) = &icon {
+        viewport = viewport.with_icon(data.clone());
+    }
+
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_title("Mi Box Debloater")
-            .with_inner_size([980.0, 740.0])
-            .with_min_inner_size([760.0, 520.0]),
+        viewport,
         ..Default::default()
     };
-    eframe::run_native("Mi Box Debloater", options, Box::new(|cc| Ok(Box::new(App::new(cc)))))
+    eframe::run_native(
+        "Mi Box Debloater",
+        options,
+        Box::new(move |cc| Ok(Box::new(App::new(cc, icon)))),
+    )
 }
