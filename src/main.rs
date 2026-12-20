@@ -715,16 +715,16 @@ impl App {
         });
 
         ui.horizontal_wrapped(|ui| {
+            let lang = self.lang;
             ui.add(
                 egui::TextEdit::singleline(&mut self.search_query)
-                    .hint_text(self.t("Paket veya isim ara...", "Search package or name..."))
+                    .hint_text(lang.t("Paket veya isim ara...", "Search package or name..."))
                     .desired_width(210.0),
             );
             if !self.search_query.is_empty() && ui.small_button("×").clicked() {
                 self.search_query.clear();
             }
             ui.separator();
-            let lang = self.lang;
             ui.label(RichText::new(lang.t("Filtre:", "Filter:")).weak().small());
             ui.selectable_value(&mut self.risk_filter, RiskFilter::All, lang.t("Hepsi", "All"));
             ui.selectable_value(&mut self.risk_filter, RiskFilter::Safe, lang.t("Sadece güvenli", "Safe only"));
