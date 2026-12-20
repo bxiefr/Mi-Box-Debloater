@@ -6,7 +6,8 @@ mod data;
 mod net;
 mod worker;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
@@ -19,6 +20,7 @@ use data::{is_protected, Risk, PACKAGES};
 use worker::{DebloatJob, JobKind, Level, Msg, Reporter, Scan};
 
 const IP_FILE: &str = "mibox_debloater.ip";
+const MAX_IP_HISTORY: usize = 10;
 const ICON_PNG: &[u8] = include_bytes!("../assets/mbd_256.png");
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -35,9 +37,22 @@ enum Tab {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
+enum RiskFilter {
+    All,
+    Safe,
+    Optional,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Confirm {
     Debloat,
     Restore,
+}
+
+struct DeviceInfo {
+    model: String,
+    android: String,
+    free_storage: String,
 }
 
 struct LogLine {
@@ -52,12 +67,16 @@ struct App {
     lang: Lang,
     tab: Tab,
     ip: String,
+    ip_history: Vec<String>,
     serial: Option<String>,
+    device_info: Option<DeviceInfo>,
 
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     net_tx: Sender<net::NetMsg>,
     net_rx: Receiver<net::NetMsg>,
+    info_tx: Sender<DeviceInfo>,
+    info_rx: Receiver<DeviceInfo>,
     update: Option<net::UpdateInfo>,
     scanning_lan: bool,
     lan_devices: Vec<String>,
@@ -71,6 +90,8 @@ struct App {
 
     scan: Option<Scan>,
     selected: Vec<bool>,
+    search_query: String,
+    risk_filter: RiskFilter,
 
     dry_run: bool,
     optimize: bool,
@@ -95,6 +116,62 @@ impl Lang {
     }
 }
 
+fn load_ip_history() -> Vec<String> {
+    let raw = std::fs::read_to_string(IP_FILE).unwrap_or_default();
+    let mut list = Vec::new();
+    for line in raw.lines() {
+        let trimmed = line.trim();
+        if !trimmed.is_empty() && !list.iter().any(|x: &String| x == trimmed) {
+            list.push(trimmed.to_string());
+        }
+    }
+    list.truncate(MAX_IP_HISTORY);
+    list
+}
+
+fn save_ip_history(history: &[String]) {
+    let _ = std::fs::write(IP_FILE, history.join("\n"));
+}
+
+fn adb_shell_quick(adb_path: &Path, serial: &str, cmd: &str) -> String {
+    let mut c = Command::new(adb_path);
+    c.args(["-s", serial, "shell", cmd]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.creation_flags(0x0800_0000);
+    }
+    match c.output() {
+        Ok(out) if out.status.success() => String::from_utf8_lossy(&out.stdout).trim().to_string(),
+        _ => String::new(),
+    }
+}
+
+fn fetch_device_info(adb_path: &Path, serial: &str) -> DeviceInfo {
+    let model = adb_shell_quick(adb_path, serial, "getprop ro.product.model");
+    let android = adb_shell_quick(adb_path, serial, "getprop ro.build.version.release");
+    let df_out = adb_shell_quick(adb_path, serial, "df -h /data");
+
+    let free_storage = df_out
+        .lines()
+        .last()
+        .and_then(|line| {
+            let cols: Vec<&str> = line.split_whitespace().collect();
+            // Tipik df -h çıktısı: Filesystem Size Used Avail Use% Mounted
+            cols.get(3).map(|avail| {
+                let total = cols.get(1).copied().unwrap_or("?");
+                format!("{avail} / {total}")
+            })
+        })
+        .unwrap_or_else(|| "?".to_string());
+
+    DeviceInfo {
+        model: if model.is_empty() { "?".to_string() } else { model },
+        android: if android.is_empty() { "?".to_string() } else { android },
+        free_storage,
+    }
+}
+
 impl App {
     fn new(cc: &eframe::CreationContext<'_>, icon: Option<egui::IconData>) -> Self {
         let mut style = (*cc.egui_ctx.global_style()).clone();
@@ -112,6 +189,7 @@ impl App {
 
         let (tx, rx) = channel();
         let (net_tx, net_rx) = channel();
+        let (info_tx, info_rx) = channel();
         {
             let tx = net_tx.clone();
             let ctx = cc.egui_ctx.clone();
@@ -123,18 +201,24 @@ impl App {
             });
         }
 
+        let ip_history = load_ip_history();
+        let ip = ip_history.first().cloned().unwrap_or_default();
         let adb = adb::locate_adb().map(|(p, bundled)| Adb::with_bundled(p, bundled));
         let mut app = Self {
             adb,
             icon_tex,
             lang: Lang::Tr,
             tab: Tab::Debloat,
-            ip: std::fs::read_to_string(IP_FILE).unwrap_or_default().trim().to_string(),
+            ip,
+            ip_history,
             serial: None,
+            device_info: None,
             tx,
             rx,
             net_tx,
             net_rx,
+            info_tx,
+            info_rx,
             update: None,
             scanning_lan: false,
             lan_devices: Vec::new(),
@@ -146,6 +230,8 @@ impl App {
             cancel: worker::cancel_flag(),
             scan: None,
             selected: vec![false; PACKAGES.len()],
+            search_query: String::new(),
+            risk_filter: RiskFilter::All,
             dry_run: false,
             optimize: true,
             anim_scale: "0.5".into(),
@@ -179,6 +265,17 @@ impl App {
             level,
             text,
         });
+    }
+
+    fn record_ip(&mut self, raw: &str) {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            return;
+        }
+        self.ip_history.retain(|x| x != trimmed);
+        self.ip_history.insert(0, trimmed.to_string());
+        self.ip_history.truncate(MAX_IP_HISTORY);
+        save_ip_history(&self.ip_history);
     }
 
     fn reporter(&self, ctx: &egui::Context) -> Reporter {
@@ -216,10 +313,23 @@ impl App {
         });
     }
 
+    fn start_device_info_fetch(&self, serial: String, ctx: &egui::Context) {
+        let Some(adb) = &self.adb else { return };
+        let path = adb.path().to_path_buf();
+        let tx = self.info_tx.clone();
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let info = fetch_device_info(&path, &serial);
+            let _ = tx.send(info);
+            ctx.request_repaint();
+        });
+    }
+
     fn start_connect(&mut self, ctx: &egui::Context) {
         let Some(adb) = self.adb.clone() else { return };
-        let _ = std::fs::write(IP_FILE, self.ip.trim());
+        self.record_ip(&self.ip.clone());
         self.serial = None;
+        self.device_info = None;
         self.scan = None;
         self.begin(JobKind::Connect);
         let ip = self.ip.clone();
@@ -293,7 +403,14 @@ impl App {
                     text,
                 }),
                 Msg::Progress { done, total } => self.progress = Some((done, total)),
-                Msg::Connected(s) => self.serial = s,
+                Msg::Connected(s) => {
+                    if let Some(serial) = &s {
+                        self.start_device_info_fetch(serial.clone(), ctx);
+                    } else {
+                        self.device_info = None;
+                    }
+                    self.serial = s;
+                }
                 Msg::Scanned(scan) => {
                     self.selected = PACKAGES
                         .iter()
@@ -342,6 +459,9 @@ impl App {
                 }
             }
         }
+        while let Ok(info) = self.info_rx.try_recv() {
+            self.device_info = Some(info);
+        }
         if rescan && self.busy.is_none() {
             self.start_scan(ctx);
         }
@@ -385,9 +505,27 @@ impl App {
                 ui.label(self.t("Mi Box IP:", "Mi Box IP:"));
                 let edit = ui.add_enabled(
                     !busy && !connected,
-                    egui::TextEdit::singleline(&mut self.ip).hint_text("192.168.1.45").desired_width(170.0),
+                    egui::TextEdit::singleline(&mut self.ip).hint_text("192.168.1.45").desired_width(150.0),
                 );
                 let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+
+                if !connected && !self.ip_history.is_empty() {
+                    let mut chosen: Option<String> = None;
+                    egui::ComboBox::from_id_salt("ip_history")
+                        .selected_text(self.t("Geçmiş", "History"))
+                        .width(85.0)
+                        .show_ui(ui, |ui| {
+                            for saved in &self.ip_history {
+                                if ui.selectable_label(self.ip == *saved, saved).clicked() {
+                                    chosen = Some(saved.clone());
+                                }
+                            }
+                        });
+                    if let Some(ip) = chosen {
+                        self.ip = ip;
+                    }
+                }
+
                 if connected {
                     if ui.add_enabled(!busy, egui::Button::new(self.t("Bağlantıyı kes", "Disconnect"))).clicked() {
                         if let (Some(adb), Some(s)) = (&self.adb, &self.serial) {
@@ -395,6 +533,7 @@ impl App {
                         }
                         self.push_log(Level::Info, self.t("Bağlantı kesildi.", "Disconnected."));
                         self.serial = None;
+                        self.device_info = None;
                         self.scan = None;
                     }
                 } else {
@@ -424,6 +563,24 @@ impl App {
                 ui.label(RichText::new("●").color(dot));
                 ui.label(text);
             });
+
+            if let Some(info) = &self.device_info {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(
+                        RichText::new(format!(
+                            "{}: {}   |   Android: {}   |   {}: {}",
+                            self.t("Model", "Model"),
+                            info.model,
+                            info.android,
+                            self.t("Boş alan (/data)", "Free (/data)"),
+                            info.free_storage
+                        ))
+                        .weak()
+                        .small(),
+                    );
+                });
+            }
+
             if self.serial.is_none() && !self.lan_devices.is_empty() {
                 let mut picked = None;
                 ui.horizontal_wrapped(|ui| {
@@ -510,6 +667,22 @@ impl App {
         ui.separator();
     }
 
+    fn matches_filters(&self, pkg: &str, risk: Risk, query_lower: &str) -> bool {
+        let risk_ok = match self.risk_filter {
+            RiskFilter::All => true,
+            RiskFilter::Safe => risk == Risk::Safe,
+            RiskFilter::Optional => risk == Risk::Optional,
+        };
+        if !risk_ok {
+            return false;
+        }
+        if query_lower.is_empty() {
+            return true;
+        }
+        let name = data::display_name(pkg);
+        pkg.to_lowercase().contains(query_lower) || name.to_lowercase().contains(query_lower)
+    }
+
     fn ui_debloat(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let connected = self.serial.is_some();
         let idle = self.busy.is_none();
@@ -520,17 +693,19 @@ impl App {
             }
             ui.separator();
             if ui.button(self.t("Güvenlileri seç", "Select safe")).clicked()
-                && let Some(scan) = &self.scan {
-                    for (i, e) in PACKAGES.iter().enumerate() {
-                        self.selected[i] = e.risk == Risk::Safe && scan.installed.contains(e.pkg);
-                    }
+                && let Some(scan) = &self.scan
+            {
+                for (i, e) in PACKAGES.iter().enumerate() {
+                    self.selected[i] = e.risk == Risk::Safe && scan.installed.contains(e.pkg);
                 }
+            }
             if ui.button(self.t("Hepsini seç", "Select all")).clicked()
-                && let Some(scan) = &self.scan {
-                    for (i, e) in PACKAGES.iter().enumerate() {
-                        self.selected[i] = scan.installed.contains(e.pkg);
-                    }
+                && let Some(scan) = &self.scan
+            {
+                for (i, e) in PACKAGES.iter().enumerate() {
+                    self.selected[i] = scan.installed.contains(e.pkg);
                 }
+            }
             if ui.button(self.t("Hiçbiri", "None")).clicked() {
                 self.selected.iter_mut().for_each(|s| *s = false);
             }
@@ -539,12 +714,35 @@ impl App {
             ui.checkbox(&mut self.show_missing, lbl);
         });
 
+        ui.horizontal_wrapped(|ui| {
+            ui.add(
+                egui::TextEdit::singleline(&mut self.search_query)
+                    .hint_text(self.t("Paket veya isim ara...", "Search package or name..."))
+                    .desired_width(210.0),
+            );
+            if !self.search_query.is_empty() && ui.small_button("×").clicked() {
+                self.search_query.clear();
+            }
+            ui.separator();
+            let lang = self.lang;
+            ui.label(RichText::new(lang.t("Filtre:", "Filter:")).weak().small());
+            ui.selectable_value(&mut self.risk_filter, RiskFilter::All, lang.t("Hepsi", "All"));
+            ui.selectable_value(&mut self.risk_filter, RiskFilter::Safe, lang.t("Sadece güvenli", "Safe only"));
+            ui.selectable_value(&mut self.risk_filter, RiskFilter::Optional, lang.t("İsteğe bağlı", "Optional"));
+        });
+
         ui.add_space(2.0);
         let lang = self.lang;
         ui.horizontal_wrapped(|ui| {
             ui.checkbox(&mut self.dry_run, lang.t("Deneme modu (hiçbir şey silme)", "Dry-run (change nothing)"));
             ui.checkbox(&mut self.optimize, lang.t("Animasyonları hızlandır", "Speed up animations"));
             ui.add_enabled_ui(self.optimize, |ui| {
+                for preset in ["0.0", "0.5", "1.0"] {
+                    let active = self.anim_scale.trim() == preset;
+                    if ui.selectable_label(active, format!("{preset}x")).clicked() {
+                        self.anim_scale = preset.into();
+                    }
+                }
                 ui.add(egui::TextEdit::singleline(&mut self.anim_scale).desired_width(36.0));
                 ui.checkbox(&mut self.dexopt, lang.t("Dexopt (10-30 dk)", "Dexopt (10-30 min)"));
             });
@@ -563,6 +761,7 @@ impl App {
             return;
         }
 
+        let query_lower = self.search_query.trim().to_lowercase();
         let footer_h = 44.0;
         let list_h = (ui.available_height() - footer_h).max(80.0);
         egui::ScrollArea::vertical().max_height(list_h).auto_shrink([false, false]).show(ui, |ui| {
@@ -574,10 +773,18 @@ impl App {
             }
             let mut shown_any = false;
             for cat in cats {
+                let matching: Vec<(usize, &data::Entry)> = PACKAGES
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, e)| e.category == cat && self.matches_filters(e.pkg, e.risk, &query_lower))
+                    .collect();
+                if matching.is_empty() {
+                    continue;
+                }
                 let (found, total) = {
                     let scan = self.scan.as_ref().expect("checked");
-                    let it = PACKAGES.iter().filter(|e| e.category == cat);
-                    (it.clone().filter(|e| scan.installed.contains(e.pkg)).count(), it.count())
+                    let found = matching.iter().filter(|(_, e)| scan.installed.contains(e.pkg)).count();
+                    (found, matching.len())
                 };
                 if found == 0 && !self.show_missing {
                     continue;
@@ -586,7 +793,7 @@ impl App {
                 egui::CollapsingHeader::new(RichText::new(format!("{cat}  ({found}/{total})")).strong())
                     .default_open(true)
                     .show(ui, |ui| {
-                        for (i, e) in PACKAGES.iter().enumerate().filter(|(_, e)| e.category == cat) {
+                        for (i, e) in matching {
                             let (installed, user) = {
                                 let s = self.scan.as_ref().expect("checked");
                                 (s.installed.contains(e.pkg), s.third_party.contains(e.pkg))
@@ -624,10 +831,15 @@ impl App {
             if !shown_any {
                 ui.add_space(20.0);
                 ui.vertical_centered(|ui| {
-                    ui.label(RichText::new(self.t(
-                        "Listedeki bilinen paketlerin hiçbiri bu cihazda yok; zaten temiz.",
-                        "None of the known packages are on this device; it is already clean.",
-                    )).weak());
+                    let msg = if !query_lower.is_empty() || self.risk_filter != RiskFilter::All {
+                        self.t("Arama veya filtreyle eşleşen paket yok.", "No packages match your search or filter.")
+                    } else {
+                        self.t(
+                            "Listedeki bilinen paketlerin hiçbiri bu cihazda yok; zaten temiz.",
+                            "None of the known packages are on this device; it is already clean.",
+                        )
+                    };
+                    ui.label(RichText::new(msg).weak());
                 });
             }
         });
