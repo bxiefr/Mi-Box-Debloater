@@ -507,6 +507,7 @@ exit 0
             anim_scale: "0.5".into(),
             dexopt: false,
             reboot: true,
+            freeze_only: false,
         };
         let cancel = AtomicBool::new(false);
         assert!(debloat(&adb, &rep, serial, &job, &cancel));
