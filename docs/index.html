@@ -138,7 +138,7 @@
 *,*::before,*::after{box-sizing:border-box}
 html{
   scroll-behavior:smooth;
-  scroll-padding-top:80px;
+  scroll-padding-top:116px;
   -webkit-text-size-adjust:100%;
 }
 body{
@@ -154,7 +154,6 @@ body{
   transition:background-color .2s ease,color .2s ease;
   overflow-x:clip;
 }
-:root[data-xmas="on"] body{padding-bottom:64px}
 img,svg{display:block;max-width:100%}
 a{color:inherit;text-underline-offset:.22em}
 code,kbd{font-family:var(--mono);font-size:.86em;overflow-wrap:anywhere}
@@ -199,7 +198,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 /* Nav */
 .nav{
   position:sticky;top:0;z-index:50;
-  background:color-mix(in srgb,var(--bg) 82%,transparent);
+  background:color-mix(in srgb,var(--bg) 86%,transparent);
   backdrop-filter:blur(16px);
   -webkit-backdrop-filter:blur(16px);
   border-bottom:1px solid var(--line);
@@ -291,6 +290,60 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 :root[data-theme="dark"] .theme-sun{display:block}
 :root[data-theme="dark"] .theme-moon{display:none}
 
+/* Festive Controls Bar inside Header/Navbar */
+.xmas-dock{
+  display:none;
+  width:100%;
+  border-top:1px solid var(--line);
+  background:color-mix(in srgb,var(--surface-2) 72%,transparent);
+}
+:root[data-xmas="on"] .xmas-dock{display:block}
+.xmas-dock__inner{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:6px;
+  min-height:38px;
+  padding-block:5px;
+  font-size:12px;font-weight:600;
+}
+.xmas-dock__yr{
+  font-family:var(--mono);font-size:11px;font-weight:700;
+  color:var(--fest-red);margin-right:2px;letter-spacing:.03em;
+}
+.xmas-pill{
+  display:inline-flex;align-items:center;gap:5px;
+  border:1px solid var(--line);
+  background:var(--surface);color:var(--ink-2);
+  padding:4px 10px;border-radius:999px;
+  font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;
+  transition:background-color .15s ease,color .15s ease,border-color .15s ease;
+}
+.xmas-pill i{
+  width:6px;height:6px;border-radius:50%;background:var(--ink-3);opacity:.5;
+}
+.xmas-pill[aria-pressed="true"]{
+  color:var(--ink);
+  border-color:color-mix(in srgb,var(--fest-green) 45%,var(--line));
+  background:color-mix(in srgb,var(--fest-green) 14%,var(--surface));
+}
+.xmas-pill[aria-pressed="true"] i{
+  background:var(--fest-gold);opacity:1;
+  box-shadow:0 0 7px var(--fest-gold);
+}
+.xmas-pill[data-snow][aria-pressed="true"] i{
+  background:#38BDF8;box-shadow:0 0 7px #38BDF8;
+}
+.xmas-close{
+  border:1px solid var(--line);background:var(--surface);color:var(--ink-3);
+  width:24px;height:24px;border-radius:50%;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:15px;line-height:1;
+  transition:background-color .15s ease,color .15s ease,border-color .15s ease;
+}
+.xmas-close:hover{background:var(--surface-hover);border-color:var(--line-strong);color:var(--ink)}
+
 /* Hanging LED String Lights */
 .xmas-lights{
   display:none;
@@ -341,56 +394,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   from{transform:rotate(-3deg)}
   to{transform:rotate(3deg)}
 }
-
-/* Festive Floating Micro-Dock */
-.xmas-dock{
-  display:none;
-  position:fixed;right:14px;bottom:14px;z-index:60;
-  align-items:center;gap:5px;
-  padding:5px 7px 5px 11px;
-  border-radius:999px;
-  background:color-mix(in srgb,var(--surface) 88%,transparent);
-  backdrop-filter:blur(14px);
-  -webkit-backdrop-filter:blur(14px);
-  border:1px solid var(--line-strong);
-  box-shadow:0 10px 28px -10px rgba(0,0,0,.35);
-  font-size:12px;font-weight:600;
-}
-:root[data-xmas="on"] .xmas-dock{display:inline-flex}
-.xmas-dock__yr{
-  font-family:var(--mono);font-size:11px;font-weight:700;
-  color:var(--fest-red);margin-right:2px;letter-spacing:.03em;
-}
-.xmas-pill{
-  display:inline-flex;align-items:center;gap:5px;
-  border:1px solid var(--line);
-  background:var(--surface-2);color:var(--ink-2);
-  padding:4px 9px;border-radius:999px;
-  font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;
-  transition:background-color .15s ease,color .15s ease,border-color .15s ease;
-}
-.xmas-pill i{
-  width:6px;height:6px;border-radius:50%;background:var(--ink-3);opacity:.5;
-}
-.xmas-pill[aria-pressed="true"]{
-  color:var(--ink);
-  border-color:color-mix(in srgb,var(--fest-green) 45%,var(--line));
-  background:color-mix(in srgb,var(--fest-green) 14%,var(--surface));
-}
-.xmas-pill[aria-pressed="true"] i{
-  background:var(--fest-gold);opacity:1;
-  box-shadow:0 0 7px var(--fest-gold);
-}
-.xmas-pill[data-snow][aria-pressed="true"] i{
-  background:#38BDF8;box-shadow:0 0 7px #38BDF8;
-}
-.xmas-close{
-  border:0;background:transparent;color:var(--ink-3);
-  width:22px;height:22px;border-radius:50%;cursor:pointer;
-  display:inline-flex;align-items:center;justify-content:center;
-  font-size:15px;line-height:1;
-}
-.xmas-close:hover{background:var(--surface-2);color:var(--ink)}
 
 @media (min-width:860px){.nav__links{display:flex}}
 
@@ -747,7 +750,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   background:var(--surface);border:1px solid var(--line);
   font-family:var(--mono);font-size:12px;font-weight:500;color:var(--ink-2);
 }
-.pill-mono--old{text-decoration:line-through;opacity:.65}
 .pill-mono--new{
   color:var(--accent-text);
   background:var(--accent-soft);
@@ -833,23 +835,130 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 .cli-box button:hover{background:#181B23;color:#FFFFFF}
 .cli-note{margin:0;font-size:12.5px;color:var(--ink-3);font-family:var(--mono)}
 
-.shotblock{margin-top:28px}
+/* Screenshot Carousel */
+.shotblock{margin-top:32px}
 .shot-card{
+  max-width:760px;
+  margin-inline:auto;
   background:var(--surface);
   border:1px solid var(--line);
   border-radius:var(--r-md);
   overflow:hidden;
+  box-shadow:var(--shadow-sm);
 }
 .shot-card__bar{
   display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;
-  padding:11px 16px;
+  padding:10px 14px;
   border-bottom:1px solid var(--line);
   background:var(--surface-2);
   font-family:var(--mono);font-size:12px;color:var(--ink-2);
 }
-.shot-card__scroll{background:#0C0C0C;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.shot-card__scroll a{display:block}
-.shot-card__scroll img{display:block;width:100%;min-width:780px;height:auto}
+.shot-card__meta{
+  display:inline-flex;align-items:center;gap:10px;
+}
+.shot-counter{
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);font-weight:600;
+}
+.shot-carousel{
+  position:relative;
+  display:flex;align-items:center;justify-content:center;
+  background:#0C0C0C;
+  padding:clamp(12px,2.2vw,18px) clamp(46px,7vw,58px);
+  min-height:clamp(190px,30vw,300px);
+  touch-action:pan-y;
+}
+.shot-track{
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.shot-slide{
+  display:none;
+  width:100%;
+  margin:0;
+  align-items:center;
+  justify-content:center;
+}
+.shot-slide.is-active{
+  display:flex;
+  animation:shot-fade .22s ease;
+}
+@keyframes shot-fade{
+  from{opacity:0}
+  to{opacity:1}
+}
+.shot-slide a{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  max-width:100%;
+  border-radius:6px;
+  overflow:hidden;
+}
+.shot-slide img{
+  display:block;
+  width:auto;
+  height:auto;
+  max-width:100%;
+  max-height:clamp(210px,38vw,360px);
+  object-fit:contain;
+  border-radius:6px;
+}
+.shot-fallback{
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  padding:24px 16px;
+  text-align:center;
+  font-family:var(--mono);
+  font-size:12.5px;
+  color:#A1A1AA;
+}
+.shot-fallback.is-visible{display:flex}
+.shot-fallback a{color:#7DD3FC;text-decoration:underline}
+.shot-nav{
+  position:absolute;
+  top:50%;
+  transform:translateY(-50%);
+  z-index:2;
+  width:34px;height:34px;
+  border-radius:999px;
+  border:1px solid rgba(255,255,255,.22);
+  background:rgba(15,17,23,.78);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+  color:#F4F4F5;
+  display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;
+  transition:background-color .15s ease,border-color .15s ease,transform .15s ease;
+}
+.shot-nav:hover{
+  background:rgba(30,34,46,.95);
+  border-color:rgba(255,255,255,.42);
+}
+.shot-nav:active{transform:translateY(-50%) scale(.95)}
+.shot-nav--prev{left:10px}
+.shot-nav--next{right:10px}
+.shot-dots{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:10px 14px;
+  border-top:1px solid var(--line);
+  background:var(--surface-2);
+}
+.shot-dot{
+  width:8px;height:8px;padding:0;
+  border:0;border-radius:999px;
+  background:var(--line-strong);
+  cursor:pointer;
+  transition:width .18s ease,background-color .18s ease;
+}
+.shot-dot[aria-selected="true"]{
+  width:22px;
+  background:var(--accent);
+}
 
 /* Safety Architecture */
 .safe-grid{
@@ -1063,6 +1172,9 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   .seg button{padding:7px 11px}
   .chip{padding:7px 13px}
   .xmas-close{width:28px;height:28px}
+  .shot-nav{width:38px;height:38px}
+  .shot-dot{width:10px;height:10px}
+  .shot-dot[aria-selected="true"]{width:24px}
 }
 
 @media (max-width:640px){
@@ -1081,6 +1193,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   .brand__tag{display:none}
   .nav__end{gap:6px}
   .nav__end .btn--star{display:none}
+  .xmas-dock__inner{justify-content:center}
   .os-seg{width:100%;max-width:380px}
   .os-seg button{flex:1 1 auto;justify-content:center;padding:7px 10px;font-size:12.5px}
   .xmas-lights{height:24px}
@@ -1114,14 +1227,9 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
     border-top:1px solid var(--term-line);
     padding:10px 14px;
   }
-  .xmas-dock{
-    left:50%;
-    right:auto;
-    bottom:10px;
-    transform:translateX(-50%);
-    max-width:calc(100% - 20px);
-    padding:5px 8px 5px 11px;
-  }
+  .shot-carousel{padding:10px 44px;min-height:170px}
+  .shot-nav--prev{left:6px}
+  .shot-nav--next{right:6px}
 }
 
 @media (max-width:380px){
@@ -1132,8 +1240,8 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  body,.btn,.box-showcase__img,.faq summary::after,.card,.steps li,.reveal-ready{transition:none}
-  .bulb,.bulb::after,.scroll-progress{animation:none}
+  body,.btn,.box-showcase__img,.faq summary::after,.card,.steps li,.reveal-ready,.shot-dot,.shot-nav{transition:none}
+  .bulb,.bulb::after,.scroll-progress,.shot-slide.is-active{animation:none}
   .snow-canvas{display:none !important}
   .reveal-ready{opacity:1;transform:none}
 }
@@ -1199,13 +1307,13 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
         <button type="button" data-lang="en" aria-pressed="true">EN</button>
         <button type="button" data-lang="tr" aria-pressed="false">TR</button>
       </div>
-      <button type="button" class="icon-btn xmas-nav-btn" id="xmas-toggle" aria-pressed="false" aria-label="Toggle New Year theme" data-i18n-title="xmas_toggle">
+      <button type="button" class="icon-btn xmas-nav-btn" id="xmas-toggle" aria-pressed="false" aria-label="Toggle New Year theme" data-i18n-aria="xmas_toggle" data-i18n-title="xmas_toggle">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 2v20M4.93 6.5l14.14 11M19.07 6.5L4.93 17.5M10 4l2 2 2-2M10 20l2-2 2 2M4 12h16"/>
         </svg>
         <span class="xmas-nav-dot" aria-hidden="true"></span>
       </button>
-      <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme" data-i18n-title="theme_toggle">
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme" data-i18n-aria="theme_toggle" data-i18n-title="theme_toggle">
         <svg class="theme-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         <svg class="theme-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
       </button>
@@ -1216,15 +1324,18 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
       </a>
     </div>
   </div>
+
+  <div class="xmas-dock" id="xmas-dock" role="group" aria-label="New Year theme controls" data-i18n-aria="xmas_controls">
+    <div class="container xmas-dock__inner">
+      <span class="xmas-dock__yr">2027</span>
+      <button type="button" class="xmas-pill" id="toggle-lights" aria-pressed="true"><i></i><span data-i18n="xmas_leds">LEDs</span></button>
+      <button type="button" class="xmas-pill" id="toggle-snow" data-snow aria-pressed="true"><i></i><span data-i18n="xmas_snow">Snow</span></button>
+      <button type="button" class="xmas-close" id="close-xmas" aria-label="Disable New Year theme" data-i18n-aria="xmas_close">×</button>
+    </div>
+  </div>
+
   <div class="xmas-lights" id="xmas-lights" aria-hidden="true"></div>
 </header>
-
-<div class="xmas-dock" id="xmas-dock" role="group" aria-label="New Year theme controls">
-  <span class="xmas-dock__yr">2027</span>
-  <button type="button" class="xmas-pill" id="toggle-lights" aria-pressed="true"><i></i><span data-i18n="xmas_leds">LEDs</span></button>
-  <button type="button" class="xmas-pill" id="toggle-snow" data-snow aria-pressed="true"><i></i><span data-i18n="xmas_snow">Snow</span></button>
-  <button type="button" class="xmas-close" id="close-xmas" aria-label="Disable New Year theme">×</button>
-</div>
 
 <main id="main">
   <section class="hero" id="top">
@@ -1277,7 +1388,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
         <figure class="box-showcase">
           <div class="box-showcase__glow" aria-hidden="true"></div>
           <img
-            src="box.png"
+            src="docs/box.png"
             alt="Xiaomi Mi Box"
             data-i18n-alt="box_alt"
             class="box-showcase__img"
@@ -1295,7 +1406,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
         <div class="spec-item">
           <div class="spec-label" data-i18n="sp1_l">Setup</div>
           <div class="spec-val" data-i18n="sp1_v">Standalone</div>
-          <div class="spec-desc" data-i18n="sp1_d">No Python needed</div>
+          <div class="spec-desc" data-i18n="sp1_d">Single Rust binary</div>
         </div>
         <div class="spec-item">
           <div class="spec-label" data-i18n="sp2_l">Packages</div>
@@ -1372,10 +1483,8 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
             </svg>
           </div>
           <h3 data-i18n="f0_t">Built with Rust</h3>
-          <p data-i18n="f0_d">No Python interpreter, no virtual environments, and no PyInstaller bundle overhead. It compiles into a single fast binary with instant startup and predictable behavior.</p>
+          <p data-i18n="f0_d">Compiles into a single fast native Rust binary with zero runtime dependencies, instant startup, and predictable behavior.</p>
           <div class="migrate-row">
-            <span class="pill-mono pill-mono--old">Python + PyInstaller</span>
-            <span style="color:var(--ink-3);font-family:var(--mono)" aria-hidden="true">→</span>
             <span class="pill-mono pill-mono--new">
               <svg viewBox="0 0 106 106" width="14" height="14" aria-hidden="true">
                 <defs>
@@ -1567,13 +1676,21 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
         <div class="shot-card">
           <div class="shot-card__bar">
             <span id="shot-title" data-i18n="shot_h">A real run on a Mi Box</span>
-            <span>docs/screenshot1.png</span>
+            <span class="shot-card__meta">
+              <span id="shot-file">docs/screenshot1.png</span>
+              <span class="shot-counter" id="shot-counter">1 / 3</span>
+            </span>
           </div>
-          <div class="shot-card__scroll" tabindex="0" role="region" aria-labelledby="shot-title">
-            <a href="https://github.com/bxiefr/Mi-Box-Debloater/blob/main/docs/screenshot1.png" target="_blank" rel="noopener">
-              <img src="https://github.com/bxiefr/Mi-Box-Debloater/blob/main/docs/screenshot1.png?raw=true" width="1624" height="592" loading="lazy" decoding="async" data-i18n-alt="shot_alt" alt="Screenshot of Mi Box Debloater running on a Mi Box">
-            </a>
+          <div class="shot-carousel" id="shot-carousel" tabindex="0" role="region" aria-roledescription="carousel" aria-labelledby="shot-title">
+            <button type="button" class="shot-nav shot-nav--prev" id="shot-prev" aria-label="Previous screenshot" data-i18n-aria="shot_prev">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <div class="shot-track" id="shot-track"></div>
+            <button type="button" class="shot-nav shot-nav--next" id="shot-next" aria-label="Next screenshot" data-i18n-aria="shot_next">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
           </div>
+          <div class="shot-dots" id="shot-dots" role="tablist" aria-label="Screenshots" data-i18n-aria="shot_dots_lbl"></div>
         </div>
       </div>
     </div>
@@ -1646,7 +1763,7 @@ adb shell pm enable --user 0 &lt;package&gt;</code>
       <div class="eyebrow">FAQ</div>
       <h2 data-i18n="faq_h">Questions</h2>
       <div class="faq">
-        <details><summary data-i18n="q1">Do I need to install Python or ADB?</summary><p data-i18n="a1">No Python is needed — it ships as a standalone executable. Windows builds include Android platform-tools, so no PATH setup is required. On Linux and macOS, release archives bundle platform-tools too, and system adb in PATH also works right away.</p></details>
+        <details><summary data-i18n="q1">Do I need to install Rust or ADB?</summary><p data-i18n="a1">No Rust toolchain is needed to run the app — it ships as a standalone compiled Rust binary. Windows builds include Android platform-tools, so no PATH setup is required. On Linux and macOS, release archives bundle platform-tools too, and system adb in PATH also works right away.</p></details>
         <details><summary data-i18n="q2">Can I undo removed or frozen apps?</summary><p data-i18n="a2">Yes. Every run saves a JSON backup storing removed and frozen packages separately. Click Quick restore in the top bar, open the Restore tab, or pass --restore. Removed apps use install-existing, frozen apps use pm enable. User-installed apps like Exxen may need a reinstall from the Play Store.</p></details>
         <details><summary data-i18n="q7">How do profiles, remote text, and screenshots work?</summary><p data-i18n="a7">Custom selections save as mibox_profile_*.json in the app folder and filter out protected packages on load. The Remote tab sends D-pad/media keyevents, injects text (ASCII characters work most reliably via Android input text), and writes lossless PNG screenshots to mibox_screenshot_*.png.</p></details>
         <details><summary data-i18n="q3">Windows SmartScreen or macOS Gatekeeper warns me.</summary><p data-i18n="a3">The release binary isn't code-signed, which can trigger OS warnings. Builds are produced transparently by a public GitHub Actions workflow directly from the source, and you can also compile it yourself with cargo build --release.</p></details>
@@ -1696,6 +1813,13 @@ const REPO = "bxiefr/Mi-Box-Debloater";
 const DEFAULT_BRANCH = "main";
 const FALLBACK_RELEASE = "https://github.com/" + REPO + "/releases/latest";
 const BULB_COLORS = ["#FF4D6D", "#10E88F", "#FFD166", "#38BDF8", "#FF8C42"];
+
+/* GitHub deposundaki docs/ ekran görüntüleri (screenshot3.png dahil). Dosya adları farklıysa burayı güncelleyebilirsin. */
+const SCREENSHOTS = [
+  { file: "docs/screenshot1.png", w: 1624, h: 592 },
+  { file: "docs/screenshot2.png" },
+  { file: "docs/screenshot3.png" }
+];
 
 /* Çeviri sözlüğü — src/data.rs içinde yeni bir paket eklersen burada olmasa bile display_name() otomatik gösterilir. */
 const DESC_I18N = {
@@ -1851,6 +1975,8 @@ const T = {
     star: "Star", star_gh: "Star on GitHub",
     pill_status: "Open source",
     xmas_toggle: "Toggle New Year theme (LEDs & snow)",
+    xmas_controls: "New Year theme controls",
+    xmas_close: "Disable New Year theme",
     theme_toggle: "Toggle light/dark theme",
     xmas_leds: "LEDs",
     xmas_snow: "Snow",
@@ -1863,7 +1989,7 @@ const T = {
     dl_linux: "Download for Linux",
     source: "View the source",
     box_alt: "Xiaomi Mi Box",
-    sp1_l: "Setup", sp1_v: "Standalone", sp1_d: "No Python needed",
+    sp1_l: "Setup", sp1_v: "Standalone", sp1_d: "Single Rust binary",
     sp2_l: "Packages",
     sp3_l: "Modes", sp3_v: "Remove / Freeze", sp3_d: "JSON backup + pm enable",
     sp4_l: "Tools", sp4_v: "Remote + PNG", sp4_d: "Presets, profiles, RAM",
@@ -1886,7 +2012,7 @@ const T = {
     feat_h: "Careful by design",
     feat_lead: "Built to be fast, lightweight, and predictable across desktop platforms — now with full profile, freeze, and remote tools.",
     f0_t: "Built with Rust",
-    f0_d: "No Python interpreter, no virtual environments, and no PyInstaller bundle overhead. It compiles into a single fast binary with instant startup and predictable behavior.",
+    f0_d: "Compiles into a single fast native Rust binary with zero runtime dependencies, instant startup, and predictable behavior.",
     fc_t: "Cross-platform & bilingual",
     fc_d: "Runs natively on Windows, Linux, and macOS with instant Turkish and English switching.",
     fp_t: "Presets & JSON profiles",
@@ -1915,7 +2041,13 @@ const T = {
     cli_note_unix: "Tip: run chmod +x on the downloaded binary before first launch. Filename matches the release archive.",
     copy: "Copy", copied: "Copied",
     shot_h: "A real run on a Mi Box",
-    shot_alt: "Screenshot of Mi Box Debloater running on a Mi Box",
+    shot_alt_n: "Screenshot {n} of Mi Box Debloater running on a Mi Box",
+    shot_prev: "Previous screenshot",
+    shot_next: "Next screenshot",
+    shot_dots_lbl: "Choose screenshot",
+    shot_dot_n: "Show screenshot {n}",
+    shot_missing: "Could not load {f}.",
+    shot_open_dir: "Open docs/ on GitHub",
     safe_eye: "Protection",
     safe_h: "What it never touches",
     safe_c1_h: "Protected system core",
@@ -1942,8 +2074,8 @@ const T = {
     empty: "No package matches. Clear the search or filters to see all {n}.",
     pkg_note: "Streaming apps and optional features like SmartShare aren't everyone's definition of bloat, so the tool asks about each one and leaves them unchecked by default.",
     faq_h: "Questions",
-    q1: "Do I need to install Python or ADB?",
-    a1: "No Python is needed — it ships as a standalone executable. Windows builds include Android platform-tools, so no PATH setup is required. On Linux and macOS, release archives bundle platform-tools too, and system adb in PATH also works right away.",
+    q1: "Do I need to install Rust or ADB?",
+    a1: "No Rust toolchain is needed to run the app — it ships as a standalone compiled Rust binary. Windows builds include Android platform-tools, so no PATH setup is required. On Linux and macOS, release archives bundle platform-tools too, and system adb in PATH also works right away.",
     q2: "Can I undo removed or frozen apps?",
     a2: "Yes. Every run saves a JSON backup storing removed and frozen packages separately. Click Quick restore in the top bar, open the Restore tab, or pass --restore. Removed apps use install-existing, frozen apps use pm enable. User-installed apps like Exxen may need a reinstall from the Play Store.",
     q7: "How do profiles, remote text, and screenshots work?",
@@ -1967,6 +2099,8 @@ const T = {
     star: "Yıldızla", star_gh: "GitHub'da yıldızla",
     pill_status: "Açık kaynak",
     xmas_toggle: "Yılbaşı temasını aç/kapat (LED & kar)",
+    xmas_controls: "Yılbaşı teması kontrolleri",
+    xmas_close: "Yılbaşı temasını kapat",
     theme_toggle: "Açık/koyu temayı değiştir",
     xmas_leds: "LED",
     xmas_snow: "Kar",
@@ -1979,7 +2113,7 @@ const T = {
     dl_linux: "Linux için indir",
     source: "Kaynak koduna bak",
     box_alt: "Xiaomi Mi Box",
-    sp1_l: "Kurulum", sp1_v: "Tek dosya", sp1_d: "Python gerekmez",
+    sp1_l: "Kurulum", sp1_v: "Tek dosya", sp1_d: "Tek Rust dosyası",
     sp2_l: "Paketler",
     sp3_l: "Modlar", sp3_v: "Kaldır / Dondur", sp3_d: "JSON yedek + pm enable",
     sp4_l: "Araçlar", sp4_v: "Kumanda + PNG", sp4_d: "Preset, profil, RAM",
@@ -2002,7 +2136,7 @@ const T = {
     feat_h: "Temkinli tasarım",
     feat_lead: "Hızlı, hafif ve tüm masaüstü platformlarda tutarlı çalışacak şekilde tasarlandı — artık profil, dondurma ve kumanda araçlarıyla.",
     f0_t: "Rust ile geliştirildi",
-    f0_d: "Python yorumlayıcısı, sanal ortam ya da PyInstaller yükü yok. Tek ve hızlı bir binary olarak derlenir; anında açılır ve güvenilir çalışır.",
+    f0_d: "Ek çalışma zamanı bağımlılığı olmadan tek ve hızlı bir yerel Rust binary dosyası olarak derlenir; anında açılır ve güvenilir çalışır.",
     fc_t: "Çoklu platform & iki dil",
     fc_d: "Windows, Linux ve macOS'te yerel olarak çalışır; Türkçe ve İngilizce arasında anında geçiş yapar.",
     fp_t: "Hazır seçimler & JSON profil",
@@ -2031,7 +2165,13 @@ const T = {
     cli_note_unix: "İpucu: ilk çalıştırmadan önce dosyaya chmod +x vermeyi unutma. Dosya adı release arşivine göre değişebilir.",
     copy: "Kopyala", copied: "Kopyalandı",
     shot_h: "Gerçek bir Mi Box'ta çalışması",
-    shot_alt: "Mi Box Debloater uygulama ekran görüntüsü",
+    shot_alt_n: "Mi Box Debloater uygulama ekran görüntüsü {n}",
+    shot_prev: "Önceki ekran görüntüsü",
+    shot_next: "Sonraki ekran görüntüsü",
+    shot_dots_lbl: "Ekran görüntüsü seç",
+    shot_dot_n: "{n}. ekran görüntüsünü göster",
+    shot_missing: "{f} yüklenemedi.",
+    shot_open_dir: "GitHub'da docs/ klasörünü aç",
     safe_eye: "Koruma",
     safe_h: "Asla dokunmadıkları",
     safe_c1_h: "Korumalı sistem çekirdeği",
@@ -2058,8 +2198,8 @@ const T = {
     empty: "Eşleşen paket yok. Aramayı veya filtreleri temizleyip {n} paketin hepsini gör.",
     pkg_note: "Yayın uygulamaları ve SmartShare gibi isteğe bağlı özellikler herkes için gereksiz olmayabilir; varsayılan olarak seçili gelmezler.",
     faq_h: "Sıkça sorulanlar",
-    q1: "Python veya ADB kurmam gerekiyor mu?",
-    a1: "Python gerekmez — araç tek bir çalıştırılabilir dosya olarak gelir. Windows sürümü Android platform-tools ile birlikte gelir, PATH ayarı istemez. Linux ve macOS sürüm arşivleri de platform-tools içerir; sistemdeki adb de doğrudan çalışır.",
+    q1: "Rust veya ADB kurmam gerekiyor mu?",
+    a1: "Uygulamayı çalıştırmak için Rust veya Cargo kurman gerekmez — tek bir derlenmiş Rust binary dosyası olarak gelir. Windows sürümü Android platform-tools ile birlikte gelir, PATH ayarı istemez. Linux ve macOS sürüm arşivleri de platform-tools içerir; sistemdeki adb de doğrudan çalışır.",
     q2: "Kaldırılan veya dondurulan uygulamaları geri alabilir miyim?",
     a2: "Evet. Her işlemde kaldırılan ve dondurulan paketler JSON yedeğinde ayrı ayrı saklanır. Üst bardaki Son yedekten dön butonunu, Geri yükle sekmesini veya --restore parametresini kullanabilirsin. Kaldırılanlar install-existing, dondurulanlar pm enable ile geri gelir.",
     q7: "Profiller, kumandadan yazı ve ekran görüntüsü nasıl çalışır?",
@@ -2124,7 +2264,9 @@ const state = {
   protectedPkgs: FALLBACK_PROTECTED.slice(),
   protectedPrefixes: FALLBACK_PROTECTED_PREFIXES.slice(),
   adbPort: 5555,
-  syncSource: "fallback"
+  syncSource: "fallback",
+  shotIndex: 0,
+  shotsBranch: null
 };
 
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2286,6 +2428,113 @@ function pkgDesc(p){
 function groupLabel(key, fallbackLabel){
   const dict = GROUPS_I18N[state.lang] || GROUPS_I18N.en;
   return dict[key] || fallbackLabel || key;
+}
+
+/* Screenshot Carousel */
+function renderScreenshots(){
+  const track = $("#shot-track");
+  const dots = $("#shot-dots");
+  if (!track || !dots) return;
+
+  const branch = encodeURIComponent(state.branch || DEFAULT_BRANCH);
+  const dirUrl = "https://github.com/" + REPO + "/tree/" + branch + "/docs";
+  track.textContent = "";
+  dots.textContent = "";
+
+  SCREENSHOTS.forEach((item, idx) => {
+    const blobUrl = "https://github.com/" + REPO + "/blob/" + branch + "/" + item.file;
+    const rawUrl = blobUrl + "?raw=true";
+
+    const slide = document.createElement("figure");
+    slide.className = "shot-slide" + (idx === state.shotIndex ? " is-active" : "");
+    slide.dataset.shotIdx = String(idx);
+    slide.setAttribute("aria-hidden", String(idx !== state.shotIndex));
+
+    const link = document.createElement("a");
+    link.href = blobUrl;
+    link.target = "_blank";
+    link.rel = "noopener";
+
+    const img = document.createElement("img");
+    img.src = rawUrl;
+    img.loading = idx === 0 ? "eager" : "lazy";
+    img.decoding = "async";
+    img.alt = t("shot_alt_n", { n: idx + 1 });
+    if (item.w && item.h){
+      img.width = item.w;
+      img.height = item.h;
+    }
+
+    const fb = document.createElement("div");
+    fb.className = "shot-fallback";
+    const fbMsg = document.createElement("span");
+    fbMsg.className = "shot-fallback__msg";
+    fbMsg.textContent = t("shot_missing", { f: item.file });
+    const fbLink = document.createElement("a");
+    fbLink.href = dirUrl;
+    fbLink.target = "_blank";
+    fbLink.rel = "noopener";
+    fbLink.textContent = t("shot_open_dir");
+    fb.appendChild(fbMsg);
+    fb.appendChild(fbLink);
+
+    img.addEventListener("error", () => {
+      link.hidden = true;
+      fb.classList.add("is-visible");
+    });
+
+    link.appendChild(img);
+    slide.appendChild(link);
+    slide.appendChild(fb);
+    track.appendChild(slide);
+
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "shot-dot";
+    dot.dataset.shotIdx = String(idx);
+    dot.setAttribute("role", "tab");
+    dot.setAttribute("aria-selected", String(idx === state.shotIndex));
+    dot.setAttribute("aria-label", t("shot_dot_n", { n: idx + 1 }));
+    dots.appendChild(dot);
+  });
+
+  state.shotsBranch = state.branch;
+  updateScreenshotUI();
+}
+
+function updateScreenshotUI(){
+  const len = SCREENSHOTS.length;
+  if (!len) return;
+  if (state.shotIndex < 0 || state.shotIndex >= len) state.shotIndex = 0;
+
+  $$("#shot-track .shot-slide").forEach((el, idx) => {
+    const active = idx === state.shotIndex;
+    el.classList.toggle("is-active", active);
+    el.setAttribute("aria-hidden", String(!active));
+    const img = el.querySelector("img");
+    if (img) img.alt = t("shot_alt_n", { n: idx + 1 });
+    const fbMsg = el.querySelector(".shot-fallback__msg");
+    if (fbMsg && SCREENSHOTS[idx]) fbMsg.textContent = t("shot_missing", { f: SCREENSHOTS[idx].file });
+    const fbLink = el.querySelector(".shot-fallback a");
+    if (fbLink) fbLink.textContent = t("shot_open_dir");
+  });
+
+  $$("#shot-dots .shot-dot").forEach((dot, idx) => {
+    dot.setAttribute("aria-selected", String(idx === state.shotIndex));
+    dot.setAttribute("aria-label", t("shot_dot_n", { n: idx + 1 }));
+  });
+
+  const fileEl = $("#shot-file");
+  const counterEl = $("#shot-counter");
+  if (fileEl && SCREENSHOTS[state.shotIndex]) fileEl.textContent = SCREENSHOTS[state.shotIndex].file;
+  if (counterEl) counterEl.textContent = (state.shotIndex + 1) + " / " + len;
+}
+
+function goShot(delta){
+  const len = SCREENSHOTS.length;
+  if (!len) return;
+  state.shotIndex = (state.shotIndex + delta + len) % len;
+  updateScreenshotUI();
 }
 
 /* Festive Lights (Navbar) */
@@ -2668,6 +2917,7 @@ function renderLive(){
     readme.textContent = t("readme_lbl");
   }
 
+  if (state.shotsBranch !== state.branch) renderScreenshots();
   renderOS();
 }
 
@@ -2677,6 +2927,7 @@ function applyLang(lang){
   $$("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
   $$("[data-i18n-alt]").forEach(el => { el.alt = t(el.dataset.i18nAlt); });
   $$("[data-i18n-title]").forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  $$("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
   $$(".seg button[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)));
   $("#search").placeholder = t("search_ph");
   $("#search").setAttribute("aria-label", t("search_ph"));
@@ -2685,6 +2936,7 @@ function applyLang(lang){
   renderChips();
   renderPackages();
   renderTerminal();
+  updateScreenshotUI();
   renderLive();
   try { localStorage.setItem("lang", state.lang); } catch (e) {}
 }
@@ -2836,6 +3088,7 @@ function init(){
   let lang = null;
   try { lang = localStorage.getItem("lang"); } catch (e) {}
   if (!T[lang]) lang = (navigator.language || "").toLowerCase().indexOf("tr") === 0 ? "tr" : "en";
+  renderScreenshots();
   applyLang(lang);
   syncXmasUI();
   initScrollEffects();
@@ -2854,6 +3107,36 @@ function init(){
     const next = document.documentElement.getAttribute("data-xmas-snow") === "off" ? "on" : "off";
     setXmasAttr("data-xmas-snow", next, "xmas_snow");
   });
+
+  $("#shot-prev").addEventListener("click", () => goShot(-1));
+  $("#shot-next").addEventListener("click", () => goShot(1));
+  $("#shot-dots").addEventListener("click", e => {
+    const b = e.target.closest("button[data-shot-idx]");
+    if (!b) return;
+    state.shotIndex = Number(b.dataset.shotIdx);
+    updateScreenshotUI();
+  });
+  const shotCarousel = $("#shot-carousel");
+  shotCarousel.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft"){ e.preventDefault(); goShot(-1); }
+    else if (e.key === "ArrowRight"){ e.preventDefault(); goShot(1); }
+  });
+  let touchStartX = null, touchStartY = null;
+  shotCarousel.addEventListener("touchstart", e => {
+    if (e.touches.length !== 1) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  shotCarousel.addEventListener("touchend", e => {
+    if (touchStartX === null || touchStartY === null || e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    touchStartX = null;
+    touchStartY = null;
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4){
+      goShot(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
 
   let resizeTimer = null;
   window.addEventListener("resize", () => {
