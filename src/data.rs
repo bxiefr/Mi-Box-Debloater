@@ -217,3 +217,10 @@ pub const LOG_FILE: &str = "mibox_debloater.log";
 pub const PROFILE_PREFIX: &str = "mibox_profile_";
 pub const SCREENSHOT_PREFIX: &str = "mibox_screenshot_";
 pub const DEVICES_FILE: &str = "mibox_devices.json";
+pub const LEFTOVER_DOWNLOAD_DIR: &str = "/sdcard/Download";
+pub const LEFTOVER_EXTS: &[&str] = &["apk", "apkm", "xapk", "tmp", "log"];
+pub const LEFTOVER_APP_DIRS: &[&str] = &[
+    "/sdcard/Android/data",
+    "/sdcard/Android/obb",
+    "/sdcard/Android/media",
+];
