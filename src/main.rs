@@ -3,10 +3,10 @@
 mod adb;
 mod backup;
 mod data;
+mod leftovers;
 mod net;
 mod updater;
 mod worker;
-mod leftovers;
 
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
@@ -18,6 +18,7 @@ use eframe::egui::{self, Color32, RichText};
 
 use adb::Adb;
 use data::{is_protected, matches_preset, Preset, Risk, PACKAGES};
+use leftovers::{LeftoverItem, LeftoverKind};
 use worker::{DebloatJob, JobKind, Level, Msg, Reporter, Scan};
 
 const IP_FILE: &str = "mibox_debloater.ip";
@@ -51,6 +52,24 @@ enum Confirm {
     Restore,
 }
 
+enum LeftoverMsg {
+    ScanDone {
+        items: Vec<LeftoverItem>,
+        removed_pkgs: Vec<String>,
+    },
+    Log(Level, String),
+    CleanDone {
+        deleted_count: usize,
+        deleted_bytes: u64,
+        error_count: usize,
+    },
+}
+
+struct LeftoverModal {
+    items: Vec<LeftoverItem>,
+    removed_pkgs: Vec<String>,
+}
+
 struct DeviceInfo {
     model: String,
     android: String,
@@ -81,10 +100,16 @@ struct App {
     net_rx: Receiver<net::NetMsg>,
     info_tx: Sender<DeviceInfo>,
     info_rx: Receiver<DeviceInfo>,
+    leftover_tx: Sender<LeftoverMsg>,
+    leftover_rx: Receiver<LeftoverMsg>,
     update: Option<net::UpdateInfo>,
     updating: bool,
     scanning_lan: bool,
     lan_devices: Vec<String>,
+    scanning_leftovers: bool,
+    cleaning_leftovers: bool,
+    pending_uninstall_check: Option<Vec<String>>,
+    leftover_modal: Option<LeftoverModal>,
     logs: Vec<LogLine>,
     autoscroll: bool,
 
@@ -194,6 +219,7 @@ impl App {
         let (tx, rx) = channel();
         let (net_tx, net_rx) = channel();
         let (info_tx, info_rx) = channel();
+        let (leftover_tx, leftover_rx) = channel();
         {
             let tx = net_tx.clone();
             let ctx = cc.egui_ctx.clone();
@@ -225,10 +251,16 @@ impl App {
             net_rx,
             info_tx,
             info_rx,
+            leftover_tx,
+            leftover_rx,
             update: None,
             updating: false,
             scanning_lan: false,
             lan_devices: Vec::new(),
+            scanning_leftovers: false,
+            cleaning_leftovers: false,
+            pending_uninstall_check: None,
+            leftover_modal: None,
             logs: Vec::new(),
             autoscroll: true,
             busy: None,
@@ -269,6 +301,10 @@ impl App {
         self.lang.t(tr, en)
     }
 
+    fn is_busy(&self) -> bool {
+        self.busy.is_some() || self.scanning_leftovers || self.cleaning_leftovers
+    }
+
     fn push_log(&mut self, level: Level, text: impl Into<String>) {
         let text = text.into();
         worker::append_log_file(level, &text);
@@ -300,7 +336,7 @@ impl App {
         self.devices.truncate(MAX_IP_HISTORY);
         backup::save_devices(&self.devices);
     }
-    
+
     fn reporter(&self, ctx: &egui::Context) -> Reporter {
         Reporter::new(self.tx.clone(), ctx.clone())
     }
@@ -347,12 +383,128 @@ impl App {
         });
     }
 
+    fn start_leftover_scan(
+        &mut self,
+        serial: String,
+        removed_pkgs: Vec<String>,
+        ctx: &egui::Context,
+    ) {
+        let Some(adb) = self.adb.clone() else { return };
+        if self.scanning_leftovers || self.cleaning_leftovers || removed_pkgs.is_empty() {
+            return;
+        }
+        self.scanning_leftovers = true;
+        self.push_log(
+            Level::Dim,
+            self.t(
+                "Kaldırma sonrası kalıntı dosyalar taranıyor...",
+                "Scanning for leftover files after uninstall...",
+            ),
+        );
+        let tx = self.leftover_tx.clone();
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let mut items = Vec::new();
+            let dl_cmd = leftovers::build_scan_downloads_cmd();
+            let dl_res = adb.sh(&serial, &[dl_cmd.as_str()]);
+            if !dl_res.out.trim().is_empty() {
+                items.extend(leftovers::parse_download_scan(&dl_res.out));
+            }
+            if let Some(app_cmd) = leftovers::build_scan_app_dirs_cmd(&removed_pkgs) {
+                let app_res = adb.sh(&serial, &[app_cmd.as_str()]);
+                if !app_res.out.trim().is_empty() {
+                    items.extend(leftovers::parse_app_dirs_scan(&app_res.out, &removed_pkgs));
+                }
+            }
+            items.sort_by(|a, b| b.size_bytes.cmp(&a.size_bytes).then_with(|| a.path.cmp(&b.path)));
+            let _ = tx.send(LeftoverMsg::ScanDone {
+                items,
+                removed_pkgs,
+            });
+            ctx.request_repaint();
+        });
+    }
+
+    fn start_leftover_clean(
+        &mut self,
+        items: Vec<LeftoverItem>,
+        removed_pkgs: Vec<String>,
+        ctx: &egui::Context,
+    ) {
+        let (Some(adb), Some(serial)) = (self.adb.clone(), self.serial.clone()) else {
+            return;
+        };
+        if self.cleaning_leftovers {
+            return;
+        }
+        self.cleaning_leftovers = true;
+        let lang = self.lang;
+        let tx = self.leftover_tx.clone();
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let mut deleted_count = 0usize;
+            let mut deleted_bytes = 0u64;
+            let mut error_count = 0usize;
+            for item in items {
+                if !item.selected {
+                    continue;
+                }
+                let Some(cmd) = leftovers::build_delete_cmd(&item, &removed_pkgs) else {
+                    let _ = tx.send(LeftoverMsg::Log(
+                        Level::Warn,
+                        format!("[{}] {}", lang.t("ATLANDI", "SKIPPED"), item.path),
+                    ));
+                    ctx.request_repaint();
+                    continue;
+                };
+                let res = adb.sh(&serial, &[cmd.as_str()]);
+                if res.ok() {
+                    deleted_count += 1;
+                    deleted_bytes = deleted_bytes.saturating_add(item.size_bytes);
+                    let _ = tx.send(LeftoverMsg::Log(
+                        Level::Ok,
+                        format!(
+                            "[{}] {} ({})",
+                            lang.t("TEMİZLENDİ", "CLEANED"),
+                            item.path,
+                            leftovers::format_size(item.size_bytes)
+                        ),
+                    ));
+                } else {
+                    error_count += 1;
+                    let detail = res.out.trim();
+                    let msg = if detail.is_empty() {
+                        lang.t(
+                            "izin reddedildi veya hata oluştu",
+                            "permission denied or command failed",
+                        )
+                    } else {
+                        detail
+                    };
+                    let _ = tx.send(LeftoverMsg::Log(
+                        Level::Error,
+                        format!("[{}] {} — {}", lang.t("HATA", "ERROR"), item.path, msg),
+                    ));
+                }
+                ctx.request_repaint();
+            }
+            let _ = tx.send(LeftoverMsg::CleanDone {
+                deleted_count,
+                deleted_bytes,
+                error_count,
+            });
+            ctx.request_repaint();
+        });
+    }
+
     fn start_connect(&mut self, ctx: &egui::Context) {
         let Some(adb) = self.adb.clone() else { return };
         self.record_ip(&self.ip.clone(), false);
         self.serial = None;
         self.device_info = None;
         self.scan = None;
+        self.pending_uninstall_check = None;
+        self.leftover_modal = None;
         self.begin(JobKind::Connect);
         let ip = self.ip.clone();
         worker::spawn(self.reporter(ctx), JobKind::Connect, move |rep| worker::connect(&adb, rep, &ip));
@@ -397,6 +549,12 @@ impl App {
             reboot: self.reboot,
             freeze_only: self.freeze_only,
         };
+        self.leftover_modal = None;
+        if !job.dry_run && !job.freeze_only && !job.packages.is_empty() {
+            self.pending_uninstall_check = Some(job.packages.clone());
+        } else {
+            self.pending_uninstall_check = None;
+        }
         self.begin(JobKind::Debloat);
         let cancel = self.cancel.clone();
         worker::spawn(self.reporter(ctx), JobKind::Debloat, move |rep| {
@@ -407,6 +565,8 @@ impl App {
     fn start_restore(&mut self, ctx: &egui::Context) {
         let (Some(adb), Some(serial)) = (self.adb.clone(), self.serial.clone()) else { return };
         let Some(path) = self.selected_backup.and_then(|i| self.backups.get(i)).cloned() else { return };
+        self.pending_uninstall_check = None;
+        self.leftover_modal = None;
         self.begin(JobKind::Restore);
         let cancel = self.cancel.clone();
         worker::spawn(self.reporter(ctx), JobKind::Restore, move |rep| {
@@ -442,8 +602,10 @@ impl App {
     // ------------------------------------------------------------ message pump
 
     fn pump(&mut self, ctx: &egui::Context) {
+        let lang = self.lang;
         let mut rescan = false;
         let mut refresh_info = false;
+        let mut leftover_scan_req: Option<(String, Vec<String>)> = None;
         while let Ok(msg) = self.rx.try_recv() {
             match msg {
                 Msg::Log(level, text) => self.logs.push(LogLine {
@@ -457,10 +619,23 @@ impl App {
                         self.start_device_info_fetch(serial.clone(), ctx);
                     } else {
                         self.device_info = None;
+                        self.pending_uninstall_check = None;
+                        self.leftover_modal = None;
                     }
                     self.serial = s;
                 }
                 Msg::Scanned(scan) => {
+                    if let Some(candidates) = self.pending_uninstall_check.take() {
+                        let removed: Vec<String> = candidates
+                            .into_iter()
+                            .filter(|pkg| !is_protected(pkg) && !scan.installed.contains(pkg.as_str()))
+                            .collect();
+                        if !removed.is_empty()
+                            && let Some(serial) = self.serial.clone()
+                        {
+                            leftover_scan_req = Some((serial, removed));
+                        }
+                    }
                     self.selected = PACKAGES
                         .iter()
                         .map(|e| e.risk == Risk::Safe && scan.installed.contains(e.pkg))
@@ -473,9 +648,13 @@ impl App {
                     self.progress = None;
                     match job {
                         JobKind::Connect if ok => rescan = true,
+                        JobKind::Scan if !ok => self.pending_uninstall_check = None,
                         JobKind::Debloat | JobKind::Restore if self.serial.is_some() => {
                             rescan = true;
                             refresh_info = true;
+                        }
+                        JobKind::Debloat if self.serial.is_none() => {
+                            self.pending_uninstall_check = None;
                         }
                         JobKind::Trim if ok => refresh_info = true,
                         _ => {}
@@ -501,7 +680,7 @@ impl App {
                                     Level::Error,
                                     format!(
                                         "{} {e}",
-                                        self.t("Güncelleme uygulanamadı:", "Failed to apply update:")
+                                        lang.t("Güncelleme uygulanamadı:", "Failed to apply update:")
                                     ),
                                 );
                             }
@@ -511,7 +690,7 @@ impl App {
                                 Level::Error,
                                 format!(
                                     "{} {e}",
-                                    self.t("Güncelleme indirilemedi:", "Failed to download update:")
+                                    lang.t("Güncelleme indirilemedi:", "Failed to download update:")
                                 ),
                             );
                         }
@@ -524,7 +703,7 @@ impl App {
                     if count == 0 {
                         self.push_log(
                             Level::Dim,
-                            self.t(
+                            lang.t(
                                 "Ağda 5555 portu açık cihaz bulunamadı.",
                                 "No device with port 5555 open found on LAN.",
                             ),
@@ -532,7 +711,7 @@ impl App {
                     } else {
                         self.push_log(
                             Level::Ok,
-                            format!("{} {count}", self.t("Bulunan cihaz sayısı:", "Devices found:")),
+                            format!("{} {count}", lang.t("Bulunan cihaz sayısı:", "Devices found:")),
                         );
                     }
                 }
@@ -540,6 +719,64 @@ impl App {
         }
         while let Ok(info) = self.info_rx.try_recv() {
             self.device_info = Some(info);
+        }
+        while let Ok(msg) = self.leftover_rx.try_recv() {
+            match msg {
+                LeftoverMsg::ScanDone {
+                    items,
+                    removed_pkgs,
+                } => {
+                    self.scanning_leftovers = false;
+                    if items.is_empty() {
+                        self.push_log(
+                            Level::Dim,
+                            lang.t("Kalıntı dosya bulunamadı.", "No leftover files found."),
+                        );
+                    } else {
+                        self.push_log(
+                            Level::Info,
+                            format!(
+                                "{}: {}",
+                                lang.t("Kalıntı bulundu", "Leftovers found"),
+                                items.len()
+                            ),
+                        );
+                        self.leftover_modal = Some(LeftoverModal {
+                            items,
+                            removed_pkgs,
+                        });
+                    }
+                }
+                LeftoverMsg::Log(level, text) => self.push_log(level, text),
+                LeftoverMsg::CleanDone {
+                    deleted_count,
+                    deleted_bytes,
+                    error_count,
+                } => {
+                    self.cleaning_leftovers = false;
+                    let summary = if lang == Lang::Tr {
+                        format!(
+                            "Kalıntı temizliği tamamlandı: {deleted_count} öğe temizlendi ({}), {error_count} hata.",
+                            leftovers::format_size(deleted_bytes)
+                        )
+                    } else {
+                        format!(
+                            "Leftover cleanup finished: {deleted_count} item(s) cleaned ({}), {error_count} error(s).",
+                            leftovers::format_size(deleted_bytes)
+                        )
+                    };
+                    self.push_log(
+                        if error_count > 0 { Level::Warn } else { Level::Ok },
+                        summary,
+                    );
+                    if self.serial.is_some() {
+                        refresh_info = true;
+                    }
+                }
+            }
+        }
+        if let Some((serial, removed)) = leftover_scan_req {
+            self.start_leftover_scan(serial, removed, ctx);
         }
         if rescan && self.busy.is_none() {
             self.start_scan(ctx);
@@ -619,7 +856,7 @@ impl App {
                 });
             });
             ui.horizontal_wrapped(|ui| {
-                let busy = self.busy.is_some();
+                let busy = self.is_busy();
                 let connected = self.serial.is_some();
                 ui.label(self.t("Mi Box IP:", "Mi Box IP:"));
                 let edit = ui.add_enabled(
@@ -669,6 +906,8 @@ impl App {
                         self.serial = None;
                         self.device_info = None;
                         self.scan = None;
+                        self.pending_uninstall_check = None;
+                        self.leftover_modal = None;
                     }
                     if ui.add_enabled(!busy, egui::Button::new(self.t("Önbellek temizle", "Trim caches"))).clicked()
                         && let (Some(adb), Some(serial)) = (self.adb.clone(), self.serial.clone())
@@ -800,31 +1039,43 @@ impl App {
     }
 
     fn ui_status_bar(&mut self, ui: &mut egui::Ui) {
-        let Some(job) = self.busy else { return };
-        ui.horizontal(|ui| {
-            ui.spinner();
-            let what = match job {
-                JobKind::Connect => self.t("Bağlanılıyor", "Connecting"),
-                JobKind::Scan => self.t("Taranıyor", "Scanning"),
-                JobKind::Debloat => self.t("Temizleniyor", "Cleaning"),
-                JobKind::Restore => self.t("Geri yükleniyor", "Restoring"),
-                JobKind::Export => self.t("Dışa aktarılıyor", "Exporting"),
-                JobKind::Trim => self.t("Önbellek temizleniyor", "Trimming caches"),
-                JobKind::Screenshot => self.t("Ekran görüntüsü alınıyor", "Taking screenshot"),
-            };
-            let secs = self.job_started.map_or(0, |s| s.elapsed().as_secs());
-            ui.label(format!("{what}... {:02}:{:02}", secs / 60, secs % 60));
-            if let Some((done, total)) = self.progress {
-                let frac = if total == 0 { 1.0 } else { done as f32 / total as f32 };
-                ui.add(egui::ProgressBar::new(frac).text(format!("{done}/{total}")).desired_width(220.0));
-            }
-            if matches!(job, JobKind::Debloat | JobKind::Restore)
-                && ui.button(self.t("İptal", "Cancel")).clicked()
-            {
-                self.cancel.store(true, Ordering::Relaxed);
-            }
-        });
-        ui.separator();
+        if let Some(job) = self.busy {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                let what = match job {
+                    JobKind::Connect => self.t("Bağlanılıyor", "Connecting"),
+                    JobKind::Scan => self.t("Taranıyor", "Scanning"),
+                    JobKind::Debloat => self.t("Temizleniyor", "Cleaning"),
+                    JobKind::Restore => self.t("Geri yükleniyor", "Restoring"),
+                    JobKind::Export => self.t("Dışa aktarılıyor", "Exporting"),
+                    JobKind::Trim => self.t("Önbellek temizleniyor", "Trimming caches"),
+                    JobKind::Screenshot => self.t("Ekran görüntüsü alınıyor", "Taking screenshot"),
+                };
+                let secs = self.job_started.map_or(0, |s| s.elapsed().as_secs());
+                ui.label(format!("{what}... {:02}:{:02}", secs / 60, secs % 60));
+                if let Some((done, total)) = self.progress {
+                    let frac = if total == 0 { 1.0 } else { done as f32 / total as f32 };
+                    ui.add(egui::ProgressBar::new(frac).text(format!("{done}/{total}")).desired_width(220.0));
+                }
+                if matches!(job, JobKind::Debloat | JobKind::Restore)
+                    && ui.button(self.t("İptal", "Cancel")).clicked()
+                {
+                    self.cancel.store(true, Ordering::Relaxed);
+                }
+            });
+            ui.separator();
+        } else if self.scanning_leftovers || self.cleaning_leftovers {
+            ui.horizontal(|ui| {
+                ui.spinner();
+                let what = if self.cleaning_leftovers {
+                    self.t("Kalıntılar temizleniyor", "Cleaning leftovers")
+                } else {
+                    self.t("Kalıntılar taranıyor", "Scanning leftovers")
+                };
+                ui.label(format!("{what}..."));
+            });
+            ui.separator();
+        }
     }
 
     fn matches_filters(&self, pkg: &str, risk: Risk, query_lower: &str) -> bool {
@@ -845,7 +1096,7 @@ impl App {
 
     fn ui_debloat(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let connected = self.serial.is_some();
-        let idle = self.busy.is_none();
+        let idle = !self.is_busy();
 
         ui.horizontal_wrapped(|ui| {
             if ui.add_enabled(connected && idle, egui::Button::new(self.t("Yeniden tara", "Rescan"))).clicked() {
@@ -1180,7 +1431,7 @@ impl App {
     }
 
     fn ui_restore(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        let idle = self.busy.is_none();
+        let idle = !self.is_busy();
         ui.horizontal(|ui| {
             if ui.button(self.t("Yedekleri yenile", "Refresh backups")).clicked() {
                 self.backups = backup::list_backups();
@@ -1246,7 +1497,7 @@ impl App {
             "Writes the device's system, user and disabled packages to a text file.",
         ));
         ui.add_space(6.0);
-        let can = self.serial.is_some() && self.busy.is_none();
+        let can = self.serial.is_some() && !self.is_busy();
         if ui.add_enabled(can, egui::Button::new(self.t("Paket listesini dışa aktar", "Export package list"))).clicked() {
             self.start_export(ctx);
         }
@@ -1278,7 +1529,7 @@ impl App {
 
     fn ui_remote(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let connected = self.serial.is_some();
-        let idle = self.busy.is_none();
+        let idle = !self.is_busy();
         let lang = self.lang;
 
         if !connected {
@@ -1457,13 +1708,208 @@ impl App {
             None => {}
         }
     }
+
+    fn ui_leftovers(&mut self, ctx: &egui::Context) {
+        if self.confirm.is_some() {
+            return;
+        }
+        let lang = self.lang;
+        let Some(modal) = self.leftover_modal.as_mut() else {
+            return;
+        };
+
+        let mut decision: Option<bool> = None;
+        let mut set_dl_all: Option<bool> = None;
+        let mut set_app_all: Option<bool> = None;
+        let has_downloads = modal.items.iter().any(|it| it.kind == LeftoverKind::DownloadFile);
+        let has_app_dirs = modal.items.iter().any(|it| it.kind == LeftoverKind::AppDir);
+
+        egui::Window::new(lang.t("Kalıntılar temizlensin mi?", "Clean up leftover files?"))
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+            .show(ctx, |ui| {
+                ui.set_min_width(480.0);
+                ui.set_max_width(580.0);
+                if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                    decision = Some(false);
+                }
+                ui.label(
+                    RichText::new(lang.t(
+                        "Silinen dosyalar yedeklenmez ve geri getirilemez. Temizlemek istediklerini seç:",
+                        "Deleted files are not backed up and cannot be recovered. Select items to remove:",
+                    ))
+                    .weak()
+                    .small(),
+                );
+                ui.add_space(6.0);
+
+                egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+                    if has_downloads {
+                        ui.horizontal(|ui| {
+                            ui.strong(lang.t(
+                                "İndirme kalıntıları (/sdcard/Download)",
+                                "Download leftovers (/sdcard/Download)",
+                            ));
+                            if ui.small_button(lang.t("Hepsi", "All")).clicked() {
+                                set_dl_all = Some(true);
+                            }
+                            if ui.small_button(lang.t("Hiçbiri", "None")).clicked() {
+                                set_dl_all = Some(false);
+                            }
+                        });
+                        for item in modal
+                            .items
+                            .iter_mut()
+                            .filter(|it| it.kind == LeftoverKind::DownloadFile)
+                        {
+                            let fname = item.path.rsplit('/').next().unwrap_or(&item.path);
+                            ui.horizontal(|ui| {
+                                ui.checkbox(&mut item.selected, fname)
+                                    .on_hover_text(&item.path);
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        ui.label(
+                                            RichText::new(leftovers::format_size(item.size_bytes))
+                                                .weak()
+                                                .small(),
+                                        );
+                                    },
+                                );
+                            });
+                        }
+                    }
+
+                    if has_downloads && has_app_dirs {
+                        ui.add_space(6.0);
+                        ui.separator();
+                    }
+
+                    if has_app_dirs {
+                        ui.horizontal(|ui| {
+                            ui.strong(lang.t(
+                                "Kaldırılan uygulama klasörleri (Android/data, obb, media)",
+                                "Removed app folders (Android/data, obb, media)",
+                            ));
+                            if ui.small_button(lang.t("Hepsi", "All")).clicked() {
+                                set_app_all = Some(true);
+                            }
+                            if ui.small_button(lang.t("Hiçbiri", "None")).clicked() {
+                                set_app_all = Some(false);
+                            }
+                        });
+                        ui.label(
+                            RichText::new(lang.t(
+                                "Uyarı: Yedekten geri yüklesen bile bu yerel veriler sıfırlanır.",
+                                "Warning: Restoring from backup will not recover this local data.",
+                            ))
+                            .color(Color32::from_rgb(230, 190, 70))
+                            .small(),
+                        );
+                        for item in modal
+                            .items
+                            .iter_mut()
+                            .filter(|it| it.kind == LeftoverKind::AppDir)
+                        {
+                            let short = item
+                                .path
+                                .strip_prefix("/sdcard/Android/")
+                                .unwrap_or(&item.path);
+                            ui.horizontal(|ui| {
+                                ui.checkbox(&mut item.selected, short)
+                                    .on_hover_text(&item.path);
+                                ui.with_layout(
+                                    egui::Layout::right_to_left(egui::Align::Center),
+                                    |ui| {
+                                        ui.label(
+                                            RichText::new(leftovers::format_size(item.size_bytes))
+                                                .weak()
+                                                .small(),
+                                        );
+                                    },
+                                );
+                            });
+                        }
+                    }
+                });
+
+                if let Some(val) = set_dl_all {
+                    for item in &mut modal.items {
+                        if item.kind == LeftoverKind::DownloadFile {
+                            item.selected = val;
+                        }
+                    }
+                }
+                if let Some(val) = set_app_all {
+                    for item in &mut modal.items {
+                        if item.kind == LeftoverKind::AppDir {
+                            item.selected = val;
+                        }
+                    }
+                }
+
+                let selected_count = modal.items.iter().filter(|it| it.selected).count();
+                let selected_bytes: u64 = modal
+                    .items
+                    .iter()
+                    .filter(|it| it.selected)
+                    .fold(0u64, |acc, it| acc.saturating_add(it.size_bytes));
+
+                ui.separator();
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new(format!(
+                            "{}: {} ({})",
+                            lang.t("Seçili", "Selected"),
+                            selected_count,
+                            leftovers::format_size(selected_bytes)
+                        ))
+                        .small(),
+                    );
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.button(lang.t("Şimdi Değil", "Not Now")).clicked() {
+                            decision = Some(false);
+                        }
+                        if ui
+                            .add_enabled(
+                                selected_count > 0,
+                                egui::Button::new(
+                                    RichText::new(lang.t("Seçilenleri Temizle", "Clean Selected"))
+                                        .strong(),
+                                ),
+                            )
+                            .clicked()
+                        {
+                            decision = Some(true);
+                        }
+                    });
+                });
+            });
+
+        match decision {
+            Some(true) => {
+                if let Some(modal) = self.leftover_modal.take() {
+                    self.start_leftover_clean(modal.items, modal.removed_pkgs, ctx);
+                }
+            }
+            Some(false) => {
+                self.leftover_modal = None;
+                self.push_log(
+                    Level::Dim,
+                    lang.t("Kalıntı temizliği atlandı.", "Leftover cleanup skipped."),
+                );
+            }
+            None => {}
+        }
+    }
 }
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         self.pump(&ctx);
-        if self.busy.is_some() {
+        if self.is_busy() {
             ctx.request_repaint_after(Duration::from_millis(250));
         }
 
@@ -1487,6 +1933,7 @@ impl eframe::App for App {
             }
         });
         self.ui_confirm(&ctx);
+        self.ui_leftovers(&ctx);
     }
 
     fn on_exit(&mut self) {
