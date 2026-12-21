@@ -6,6 +6,7 @@ mod data;
 mod net;
 mod updater;
 mod worker;
+mod leftovers;
 
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
