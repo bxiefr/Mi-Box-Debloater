@@ -19,6 +19,21 @@ const fn e(category: &'static str, pkg: &'static str, risk: Risk) -> Entry {
 use Risk::{Optional, Safe};
 
 pub const PACKAGES: &[Entry] = &[
+    e("Google", "com.google.android.leanbacklauncher.recommendations", Risk::Safe),
+    e("Google", "com.google.android.tv", Risk::Optional),
+    e("Google", "com.google.android.apps.inputmethod.hindi", Risk::Optional),
+    e("Google", "com.google.android.apps.inputmethod.zhuyin", Risk::Optional),
+    e("Google", "com.google.android.inputmethod.japanese", Risk::Optional),
+    e("Google", "com.google.android.inputmethod.korean", Risk::Optional),
+    e("Google", "com.google.android.inputmethod.pinyin", Risk::Optional),
+    e("Streaming", "air.com.vudu.air.DownloaderTablet", Risk::Optional),
+    e("Streaming", "com.cbs.ott", Risk::Optional),
+    e("Streaming", "com.hulu.livingroomplus", Risk::Optional),
+    e("Streaming", "com.nousguide.android.rbtv", Risk::Optional),
+    e("Streaming", "com.pandora.android.atv", Risk::Optional),
+    e("Streaming", "com.showtime.standalone", Risk::Optional),
+    e("Streaming", "com.sling", Risk::Optional),
+    e("Xiaomi", "com.mitv.dream", Risk::Optional),
     e("Xiaomi", "com.mitv.tvhome.atv", Safe),
     e("Xiaomi", "com.xiaomi.mitv.updateservice", Safe),
     e("Xiaomi", "com.mitv.tvhome.michannel", Safe),
@@ -72,6 +87,8 @@ pub const PACKAGES: &[Entry] = &[
 
 /// Asla kaldırılmayacak paketler (bootloop / kırık cihaz riski).
 pub const PROTECTED: &[&str] = &[
+    "com.android.providers.calendar",
+    "com.android.cts.priv.ctsshim",
     "com.google.android.gms",
     "com.google.android.gsf",
     "com.android.vending",
@@ -113,6 +130,21 @@ pub fn is_protected(pkg: &str) -> bool {
 
 pub fn display_name(pkg: &str) -> &str {
     match pkg {
+        "com.mitv.dream" => "Mi TV Screensaver (Daydream)",
+        "com.google.android.leanbacklauncher.recommendations" => "Leanback Launcher Recommendations",
+        "com.google.android.tv" => "Live Channels",
+        "com.google.android.apps.inputmethod.hindi" => "Google Hindi Keyboard",
+        "com.google.android.apps.inputmethod.zhuyin" => "Google Zhuyin Keyboard (Traditional Chinese)",
+        "com.google.android.inputmethod.japanese" => "Google Japanese Input",
+        "com.google.android.inputmethod.korean" => "Google Korean Keyboard",
+        "com.google.android.inputmethod.pinyin" => "Google Pinyin Keyboard (Simplified Chinese)",
+        "air.com.vudu.air.DownloaderTablet" => "Vudu (Fandango at Home)",
+        "com.cbs.ott" => "CBS / Paramount+",
+        "com.hulu.livingroomplus" => "Hulu",
+        "com.nousguide.android.rbtv" => "Red Bull TV",
+        "com.pandora.android.atv" => "Pandora Music TV",
+        "com.showtime.standalone" => "Showtime",
+        "com.sling" => "Sling TV",
         "com.mitv.tvhome.atv" => "PatchWall",
         "com.xiaomi.mitv.updateservice" => "PatchWall Update Service",
         "com.mitv.tvhome.michannel" => "Mi Channel",
