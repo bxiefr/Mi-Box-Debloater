@@ -9,7 +9,8 @@
 <meta name="theme-color" content="#09090B" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Mi Box Debloater">
-<meta property="og:description" content="Clean or freeze Mi Box bloatware, save JSON profiles, control your TV remotely, and back up automatically before every change.">
+<meta property="og:description" content="Clean or freeze Mi Box bloatware over the network, save JSON profiles, control the box from your computer and restore from a backup any time.">
+<meta property="og:image" content="https://raw.githubusercontent.com/bxiefr/Mi-Box-Debloater/main/docs/box.png">
 <meta property="og:url" content="https://github.com/bxiefr/Mi-Box-Debloater">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='5' width='28' height='18' rx='4' fill='%230E0F12'/%3E%3Crect x='7' y='10' width='7' height='4.5' rx='1.4' fill='%23FF5C1A'/%3E%3Crect x='16' y='10' width='9' height='4.5' rx='1.4' fill='%23FFFFFF' opacity='.28'/%3E%3Cpath d='M11 27.5h10' stroke='%230E0F12' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -802,20 +803,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 }
 .cli-card h3{margin:0;font-size:19px;font-weight:700;letter-spacing:-.02em}
 .cli-card p{margin:0;font-size:14.5px;color:var(--ink-2)}
-.cli-tabs{
-  display:inline-flex;align-self:flex-start;gap:2px;
-  padding:3px;border-radius:10px;
-  background:var(--surface-2);border:1px solid var(--line);
-}
-.cli-tabs button{
-  padding:5px 11px;border:0;border-radius:7px;
-  background:transparent;color:var(--ink-2);
-  font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
-}
-.cli-tabs button[aria-pressed="true"]{
-  background:var(--surface);color:var(--ink);
-  box-shadow:0 1px 2px rgba(0,0,0,.08);
-}
 .cli-box{
   display:flex;align-items:stretch;
   background:var(--term);border:1px solid var(--term-line);
@@ -1567,7 +1554,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
             </div>
             <span class="tag-new" data-i18n="tag_new">New</span>
           </div>
-          <h3 data-i18n="fm_t">Live RAM &amp; cache trim</h3>
+          <h3 data-i18n="fm_t">RAM, caches &amp; dexopt</h3>
           <p data-i18n="fm_d">Monitor model, Android version, /data free space, and real-time RAM usage from /proc/meminfo, and trim caches in one click.</p>
         </article>
 
@@ -1578,8 +1565,19 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
             </div>
             <span class="tag-new" data-i18n="tag_new">New</span>
           </div>
-          <h3 data-i18n="fd_t">Labeled devices &amp; quick restore</h3>
+          <h3 data-i18n="fd_t">Devices, LAN scan &amp; quick restore</h3>
           <p data-i18n="fd_d">Save multiple devices with labels like "Living Room" in mibox_devices.json (reads legacy IP history automatically), plus a quick restore button in the top bar.</p>
+        </article>
+
+        <article class="card">
+          <div class="card__head">
+            <div class="card__icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            </div>
+            <span class="tag-new" data-i18n="tag_new">New</span>
+          </div>
+          <h3 data-i18n="fl_t">Leftover cleanup</h3>
+          <p data-i18n="fl_d"></p>
         </article>
 
         <article class="card">
@@ -1624,17 +1622,9 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 
         <article class="card">
           <div class="card__icon">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-          </div>
-          <h3 data-i18n="f7_t">Optional dexopt</h3>
-          <p data-i18n="f7_d">Compiling every app takes 10 to 30 minutes on a Mi Box, so the tool keeps it off unless you explicitly opt in.</p>
-        </article>
-
-        <article class="card">
-          <div class="card__icon">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
           </div>
-          <h3 data-i18n="f6_t">Package export</h3>
+          <h3 data-i18n="f6_t">Package list &amp; contributing</h3>
           <p data-i18n="f6_d">Export everything installed on your device to a text file — handy for bug reports and pull requests.</p>
         </article>
       </div>
@@ -1643,7 +1633,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 
   <section class="section" id="cli">
     <div class="container">
-      <div class="eyebrow" data-i18n="cli_eye">Log &amp; CLI</div>
+      <div class="eyebrow" data-i18n="cli_eye">Live log</div>
       <h2 data-i18n="term_h">Transparent output</h2>
       <p class="lead" data-i18n="term_p">The desktop GUI pairs four clean tabs (Debloat, Restore, Package list, Remote) with a live ADB log showing every command result in real time.</p>
 
@@ -1657,18 +1647,15 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
         </div>
 
         <div class="cli-card">
-          <h3 data-i18n="cli_h">Prefer scripting?</h3>
-          <p data-i18n="cli_p">Pass options directly on the command line. Pick your OS to grab the example command.</p>
-          <div class="cli-tabs" role="group" aria-label="CLI platform">
-            <button type="button" data-os="windows" aria-pressed="true">Windows</button>
-            <button type="button" data-os="macos" aria-pressed="false">macOS</button>
-            <button type="button" data-os="linux" aria-pressed="false">Linux</button>
-          </div>
+          <h3 data-i18n="cli_h">Build from source</h3>
+          <p data-i18n="cli_p">Prefer to compile it yourself? A recent stable Rust toolchain is all you need.</p>
           <div class="cli-box">
-            <code id="cli-cmd">Mi-Box-Debloater.exe --ip 192.168.1.45 --lang en --dry-run</code>
+            <code id="cli-cmd">git clone https://github.com/bxiefr/Mi-Box-Debloater
+cd Mi-Box-Debloater
+cargo run --release</code>
             <button type="button" id="copy" data-i18n="copy">Copy</button>
           </div>
-          <p class="cli-note" id="cli-note"></p>
+          <p class="cli-note" data-i18n="cli_note">Linux also needs X11 or Wayland and OpenGL libraries.</p>
         </div>
       </div>
 
@@ -1769,6 +1756,8 @@ adb shell pm enable --user 0 &lt;package&gt;</code>
         <details><summary data-i18n="q3">Windows SmartScreen or macOS Gatekeeper warns me.</summary><p data-i18n="a3">The release binary isn't code-signed, which can trigger OS warnings. Builds are produced transparently by a public GitHub Actions workflow directly from the source, and you can also compile it yourself with cargo build --release.</p></details>
         <details><summary data-i18n="q4">It can't connect to my Mi Box.</summary><p data-i18n="a4">Check that your computer and the Mi Box are on the same network, Network debugging is enabled, and you accepted the authorization prompt on the TV. ADB's real error is shown on screen and saved to mibox_debloater.log.</p></details>
         <details><summary data-i18n="q5">Does it work on other Android TV devices?</summary><p data-i18n="a5">It is made for the Mi Box series. Other devices may work, though package names differ. Export the package list, review it, and run with --dry-run first.</p></details>
+        <details><summary data-i18n="q8">Is it safe? Could it brick my box?</summary><p data-i18n="a8"></p></details>
+        <details><summary data-i18n="q9">Where does it save my files?</summary><p data-i18n="a9"></p></details>
         <details><summary data-i18n="q6">Why is dexopt optional?</summary><p data-i18n="a6">It compiles every app and can take 10 to 30 minutes on a Mi Box. Most of the speed-up comes from removing or freezing bloat and shortening animations.</p></details>
       </div>
     </div>
@@ -1865,7 +1854,28 @@ const DESC_I18N = {
   "com.android.healthconnect.controller": ["Health Connect", "Health Connect"],
   "com.android.health.connect.backuprestore": ["Health Connect Backup", "Health Connect Yedekleme"],
   "com.android.federatedcompute.services": ["Federated Compute Services", "Federated Compute Servisleri"],
-  "android.autoinstalls.config.soc.amlogic": ["Device Auto-Install Config (Amlogic)", "Cihaz Otomatik Kurulum Ayarı (Amlogic)"]
+  "android.autoinstalls.config.soc.amlogic": ["Device Auto-Install Config (Amlogic)", "Cihaz Otomatik Kurulum Ayarı (Amlogic)"],
+  "com.mitv.dream": ["Mi TV screensaver (Daydream)", "Mi TV ekran koruyucu (Daydream)"],
+  "com.google.android.leanbacklauncher.recommendations": ["Launcher recommendations", "Launcher önerileri"],
+  "com.google.android.tv": ["Live Channels", "Canlı Kanallar"],
+  "com.google.android.apps.inputmethod.hindi": ["Google Hindi keyboard", "Google Hintçe klavye"],
+  "com.google.android.apps.inputmethod.zhuyin": ["Google Zhuyin keyboard (Traditional Chinese)", "Google Zhuyin klavye (Geleneksel Çince)"],
+  "com.google.android.inputmethod.japanese": ["Google Japanese input", "Google Japonca giriş"],
+  "com.google.android.inputmethod.korean": ["Google Korean keyboard", "Google Korece klavye"],
+  "com.google.android.inputmethod.pinyin": ["Google Pinyin keyboard (Simplified Chinese)", "Google Pinyin klavye (Basitleştirilmiş Çince)"],
+  "air.com.vudu.air.DownloaderTablet": ["Vudu (Fandango at Home)", "Vudu (Fandango at Home)"],
+  "com.cbs.ott": ["CBS / Paramount+", "CBS / Paramount+"],
+  "com.hulu.livingroomplus": ["Hulu", "Hulu"],
+  "com.nousguide.android.rbtv": ["Red Bull TV", "Red Bull TV"],
+  "com.pandora.android.atv": ["Pandora Music TV", "Pandora Müzik TV"],
+  "com.showtime.standalone": ["Showtime", "Showtime"],
+  "com.sling": ["Sling TV", "Sling TV"],
+  "com.xm.webcontent": ["Xiaomi web content", "Xiaomi web içeriği"],
+  "com.android.ondevicepersonalization.services": ["On-device personalization (Android 14)", "Cihaz içi kişiselleştirme (Android 14)"],
+  "com.google.android.apps.tv.dreamx": ["Google TV ambient mode", "Google TV ortam modu"],
+  "com.google.android.marvin.talkback": ["TalkBack screen reader", "TalkBack ekran okuyucu"],
+  "com.android.dynsystem": ["Dynamic System Updates", "Dinamik Sistem Güncellemeleri"],
+  "com.android.hotspot2.osulogin": ["Hotspot 2.0 login", "Hotspot 2.0 girişi"]
 };
 
 const GROUPS_I18N = {
@@ -1902,14 +1912,33 @@ const GUARD_LABELS = {
   "android": ["Core System", "Çekirdek Sistem"],
   "mitv.service": ["Core System", "Çekirdek Sistem"],
   "com.mitv.tvhome.oemtab": ["Core System", "Çekirdek Sistem"],
-  "com.xiaomi.android.tvsetup.partnercustomizer": ["Core System", "Çekirdek Sistem"]
+  "com.xiaomi.android.tvsetup.partnercustomizer": ["Core System", "Çekirdek Sistem"],
+  "com.android.bluetooth": ["Bluetooth", "Bluetooth"],
+  "com.android.providers.calendar": ["Calendar Storage", "Takvim Deposu"],
+  "com.dolby.android.audio.service": ["Dolby Audio", "Dolby Ses"],
+  "com.android.cts.priv.ctsshim": ["CTS Shim", "CTS Shim"]
 };
 
 /* Ağ erişimi başarısız olursa devreye giren yedek (fallback) veri — src/data.rs yüklendiğinde otomatik güncellenir. */
 const FALLBACK_PKGS = [
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.leanbacklauncher.recommendations", optional: false, display: "Leanback Launcher Recommendations" },
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.tv", optional: true, display: "Live Channels" },
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.apps.inputmethod.hindi", optional: true, display: "Google Hindi Keyboard" },
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.apps.inputmethod.zhuyin", optional: true, display: "Google Zhuyin Keyboard (Traditional Chinese)" },
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.inputmethod.japanese", optional: true, display: "Google Japanese Input" },
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.inputmethod.korean", optional: true, display: "Google Korean Keyboard" },
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.inputmethod.pinyin", optional: true, display: "Google Pinyin Keyboard (Simplified Chinese)" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "air.com.vudu.air.DownloaderTablet", optional: true, display: "Vudu (Fandango at Home)" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.cbs.ott", optional: true, display: "CBS / Paramount+" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.hulu.livingroomplus", optional: true, display: "Hulu" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.nousguide.android.rbtv", optional: true, display: "Red Bull TV" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.pandora.android.atv", optional: true, display: "Pandora Music TV" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.showtime.standalone", optional: true, display: "Showtime" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.sling", optional: true, display: "Sling TV" },
+  { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.mitv.dream", optional: true, display: "Mi TV Screensaver (Daydream)" },
   { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.mitv.tvhome.atv", optional: false, display: "PatchWall" },
   { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.xiaomi.mitv.updateservice", optional: false, display: "PatchWall Update Service" },
-  { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.mitv.tvhome.michannel", optional: false, display: "com.mitv.tvhome.michannel" },
+  { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.mitv.tvhome.michannel", optional: false, display: "Mi Channel" },
   { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.xiaomi.mibox.gamecenter", optional: false, display: "com.xiaomi.mibox.gamecenter" },
   { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.xiaomi.tv.recommend", optional: false, display: "com.xiaomi.tv.recommend" },
   { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.mitv.tvhome.mitvplus", optional: false, display: "com.mitv.tvhome.mitvplus" },
@@ -1918,12 +1947,14 @@ const FALLBACK_PKGS = [
   { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.mitv.gallery", optional: false, display: "com.mitv.gallery" },
   { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.xiaomi.mitv.mediaexplorer", optional: false, display: "com.xiaomi.mitv.mediaexplorer" },
   { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.xiaomo.tv.milegal", optional: false, display: "com.xiaomo.tv.milegal" },
+  { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.xm.webcontent", optional: false, display: "Xiaomi Web Content" },
   { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.xiaomi.mitv.smartshare", optional: true, display: "Mi SmartShare (Miracast)" },
   { catKey: "xiaomi", catLabel: "Xiaomi", pkg: "com.xiaomi.wfdsinkhelperservice", optional: true, display: "Wi-Fi Display Helper (Miracast)" },
   { catKey: "analytics", catLabel: "Analytics", pkg: "com.miui.tv.analytics", optional: false, display: "com.miui.tv.analytics" },
   { catKey: "analytics", catLabel: "Analytics", pkg: "com.xiaomi.statistic", optional: false, display: "com.xiaomi.statistic" },
   { catKey: "analytics", catLabel: "Analytics", pkg: "com.android.tv.feedbackconsent", optional: false, display: "TV Feedback Consent" },
   { catKey: "analytics", catLabel: "Analytics", pkg: "com.android.adservices.api", optional: true, display: "AdServices API (Android 14)" },
+  { catKey: "analytics", catLabel: "Analytics", pkg: "com.android.ondevicepersonalization.services", optional: true, display: "On-Device Personalization (Android 14)" },
   { catKey: "google", catLabel: "Google", pkg: "com.google.android.feedback", optional: false, display: "com.google.android.feedback" },
   { catKey: "google", catLabel: "Google", pkg: "com.google.android.partnersetup", optional: false, display: "com.google.android.partnersetup" },
   { catKey: "google", catLabel: "Google", pkg: "com.google.android.syncadapters.calendar", optional: false, display: "com.google.android.syncadapters.calendar" },
@@ -1933,7 +1964,9 @@ const FALLBACK_PKGS = [
   { catKey: "google", catLabel: "Google", pkg: "com.google.android.play.games", optional: false, display: "com.google.android.play.games" },
   { catKey: "google", catLabel: "Google", pkg: "com.google.android.youtube.tvmusic", optional: false, display: "com.google.android.youtube.tvmusic" },
   { catKey: "google", catLabel: "Google", pkg: "com.google.android.apps.mediashell", optional: true, display: "Google Cast (Chromecast)" },
-  { catKey: "streaming", catLabel: "Streaming", pkg: "com.google.android.youtube.tv", optional: true, display: "YouTube (SmartTube kullananlar kaldırabilir)" },
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.apps.tv.dreamx", optional: true, display: "Google TV Ambient Mode" },
+  { catKey: "google", catLabel: "Google", pkg: "com.google.android.marvin.talkback", optional: true, display: "TalkBack" },
+  { catKey: "streaming", catLabel: "Streaming", pkg: "com.google.android.youtube.tv", optional: true, display: "YouTube" },
   { catKey: "streaming", catLabel: "Streaming", pkg: "com.amazon.amazonvideo.livingroom", optional: true, display: "Prime Video" },
   { catKey: "streaming", catLabel: "Streaming", pkg: "com.disney.disneyplus", optional: true, display: "Disney+" },
   { catKey: "streaming", catLabel: "Streaming", pkg: "com.apple.atve.androidtv.appletv", optional: true, display: "Apple TV" },
@@ -1949,22 +1982,23 @@ const FALLBACK_PKGS = [
   { catKey: "android", catLabel: "Android", pkg: "com.android.healthconnect.controller", optional: false, display: "Health Connect" },
   { catKey: "android", catLabel: "Android", pkg: "com.android.health.connect.backuprestore", optional: false, display: "Health Connect Backup" },
   { catKey: "android", catLabel: "Android", pkg: "com.android.federatedcompute.services", optional: false, display: "Federated Compute Services" },
-  { catKey: "android", catLabel: "Android", pkg: "android.autoinstalls.config.soc.amlogic", optional: true, display: "Device Auto-Install Config (Amlogic)" }
+  { catKey: "android", catLabel: "Android", pkg: "android.autoinstalls.config.soc.amlogic", optional: true, display: "Device Auto-Install Config (Amlogic)" },
+  { catKey: "android", catLabel: "Android", pkg: "com.android.dynsystem", optional: true, display: "Dynamic System Updates" },
+  { catKey: "android", catLabel: "Android", pkg: "com.android.hotspot2.osulogin", optional: true, display: "Hotspot 2.0 Login" }
 ];
 
 const FALLBACK_PROTECTED = [
-  "com.google.android.gms", "com.google.android.gsf", "com.android.vending",
-  "com.google.android.tvlauncher", "com.google.android.leanbacklauncher",
-  "com.android.settings", "com.android.systemui", "com.android.providers.settings",
-  "com.google.android.tv.remote.service", "mitv.service", "com.mitv.tvhome.oemtab",
-  "com.xiaomi.gtv.settings", "com.mi.bluetooth", "com.xiaomi.android.tvsetup.partnercustomizer",
-  "com.google.android.apps.tv.launcherx", "com.google.android.katniss",
-  "com.google.android.inputmethod.latin", "com.google.android.webview",
-  "com.google.android.packageinstaller", "com.google.android.permissioncontroller",
-  "com.google.android.tungsten.setupwraith", "com.google.android.tts",
-  "com.android.tv.settings", "com.android.providers.tv", "com.android.providers.media",
-  "com.android.providers.downloads", "com.android.shell", "com.android.providers.contacts",
-  "android"
+  "com.android.providers.calendar", "com.android.cts.priv.ctsshim", "com.google.android.gms",
+  "com.google.android.gsf", "com.android.vending", "com.google.android.tvlauncher",
+  "com.google.android.leanbacklauncher", "com.android.settings", "com.android.systemui",
+  "com.android.providers.settings", "com.google.android.tv.remote.service", "mitv.service",
+  "com.mitv.tvhome.oemtab", "com.xiaomi.gtv.settings", "com.mi.bluetooth",
+  "com.android.bluetooth", "com.dolby.android.audio.service", "com.xiaomi.android.tvsetup.partnercustomizer",
+  "com.google.android.apps.tv.launcherx", "com.google.android.katniss", "com.google.android.inputmethod.latin",
+  "com.google.android.webview", "com.google.android.packageinstaller", "com.google.android.permissioncontroller",
+  "com.google.android.tungsten.setupwraith", "com.google.android.tts", "com.android.tv.settings",
+  "com.android.providers.tv", "com.android.providers.media", "com.android.providers.downloads",
+  "com.android.shell", "com.android.providers.contacts", "android"
 ];
 const FALLBACK_PROTECTED_PREFIXES = ["com.droidlogic"];
 
@@ -1983,7 +2017,7 @@ const T = {
     xmas_greet: "Happy New Year 2027",
     tag_new: "New",
     h1: "Get the junk off your Mi Box.",
-    sub: "Remove or freeze Mi TV+, Mi Music, analytics services and other preinstalled apps in minutes. Includes presets, JSON profiles, live RAM stats, a built-in remote control, PNG screenshots, and automatic backups.",
+    sub: "Remove or freeze Mi TV+, Mi Music, analytics services and other preinstalled apps over your network, with no root and no cables. Presets, JSON profiles, leftover cleanup, a built-in remote, PNG screenshots and a JSON backup after every run.",
     dl_windows: "Download for Windows",
     dl_macos: "Download for macOS",
     dl_linux: "Download for Linux",
@@ -2005,12 +2039,12 @@ const T = {
     s1_h: "Turn on debugging on the Mi Box",
     s1_p: "In Settings, Device Preferences, About, tap Build seven times. Open Developer options and switch on USB debugging or Network debugging. Find the IP address under Network and Internet.",
     s2_h: "Run on Windows, Linux, or macOS",
-    s2_p: "Launch the app on the same network, label your Mi Box IP (saved to mibox_devices.json), and connect. Live model, Android version, /data free space, and RAM stats appear immediately.",
+    s2_p: "Open the app on a computer on the same network, enter your Mi Box IP (or press Scan LAN to find it), give it a label and connect. Saved devices live in mibox_devices.json. Model, Android version, free /data space and RAM show up right away.",
     s3_h: "Pick a preset, review, and apply",
-    s3_p: "Use Light, Telemetry, or Max Perf presets, load a JSON profile, or select manually. Choose Remove or Freeze — every change writes a JSON backup before running.",
+    s3_p: "Pick the Light, Telemetry or Max Perf preset, load a JSON profile, or tick packages yourself. Choose Remove or Freeze. A JSON backup of exactly what changed is written as soon as the run ends, and the app then offers to clean up leftover files.",
     feat_eye: "Architecture",
     feat_h: "Careful by design",
-    feat_lead: "Built to be fast, lightweight, and predictable across desktop platforms — now with full profile, freeze, and remote tools.",
+    feat_lead: "Fast, light and predictable on every desktop OS, with presets, profiles, freeze mode, a remote and leftover cleanup built in.",
     f0_t: "Built with Rust",
     f0_d: "Compiles into a single fast native Rust binary with zero runtime dependencies, instant startup, and predictable behavior.",
     fc_t: "Cross-platform & bilingual",
@@ -2021,24 +2055,21 @@ const T = {
     ff_d: "Toggle Freeze mode to disable packages with pm disable-user instead of uninstalling. Frozen apps are tracked separately and restored via pm enable.",
     fr_t: "Remote & screenshots",
     fr_d: "Control D-pad, media, and volume keys, inject text safely, and capture lossless PNG screenshots via exec-out screencap -p.",
-    fm_t: "Live RAM & cache trim",
-    fm_d: "Monitor model, Android version, /data free space, and real-time RAM usage from /proc/meminfo, and trim caches in one click.",
-    fd_t: "Labeled devices & quick restore",
-    fd_d: "Save multiple devices with labels like \"Living Room\" in mibox_devices.json (reads legacy IP history automatically), plus a quick restore button in the top bar.",
-    f1_t: "Backup and restore", f1_d: "A JSON backup records both removed and frozen packages plus original animation scales before changes. Restore brings everything back.",
+    fm_t: "RAM, caches & dexopt",
+    fm_d: "Monitor model, Android version, free /data space and live RAM from /proc/meminfo. Trim caches in one click, or opt in to a dexopt run (10 to 30 minutes, off by default).",
+    fd_t: "Devices, LAN scan & quick restore",
+    fd_d: "Save several boxes with labels like \"Living Room\" in mibox_devices.json, find them with Scan LAN (it looks for an open ADB port 5555 on your /24 network) and undo the last run with Quick restore in the top bar.",
+    f1_t: "Backup and restore", f1_d: "A JSON backup lists removed and frozen packages separately, plus your original animation scales. It is written right after each run, even if you cancel halfway, and Restore brings everything back.",
     f2_t: "Dry run", f2_d: "Preview exactly what would be removed or frozen while changing nothing on your device.",
     f3_t: "Protected packages", f3_d: "The launcher, settings, Play Services and core prefixes are blocked in both the profile loader and the background worker.",
     f4_t: "ADB ready & updater", f4_d: "Release archives bundle Android platform-tools and check GitHub for updates — raw binaries update directly, archives open the release page.",
     f5_t: "Honest results & logs", f5_d: "Every package shows done, frozen, or failed with ADB's real message, and a log is saved to mibox_debloater.log.",
-    f6_t: "Package export", f6_d: "Export everything installed on your device to a text file — handy for bug reports and pull requests.",
-    f7_t: "Optional dexopt", f7_d: "Compiling every app takes 10 to 30 minutes on a Mi Box, so the tool keeps it off unless you explicitly opt in.",
-    cli_eye: "Log & CLI",
+    f6_t: "Package list & contributing", f6_d: "Search by package ID or name, filter by Safe or Optional and reveal packages that aren't on your box. Export the full list to a text file, or copy the packages the tool doesn't know yet, ready for a GitHub issue.",
+    cli_eye: "Live log",
     term_h: "Transparent output",
-    term_p: "The desktop GUI pairs four clean tabs (Debloat, Restore, Package list, Remote) with a live ADB log showing every command result in real time.",
-    cli_h: "Prefer scripting?",
-    cli_p: "Pass options directly on the command line. Pick your OS to grab the example command.",
-    cli_note_win: "Binary filename matches your downloaded release archive.",
-    cli_note_unix: "Tip: run chmod +x on the downloaded binary before first launch. Filename matches the release archive.",
+    term_p: "The desktop app has four tabs (Debloat, Restore, Package list, Remote) and a live log that shows every ADB result as it happens. The sample below shows what a run looks like.",
+    cli_h: "Build from source",
+    cli_p: "Prefer to compile it yourself? A recent stable Rust toolchain is all you need.",
     copy: "Copy", copied: "Copied",
     shot_h: "A real run on a Mi Box",
     shot_alt_n: "Screenshot {n} of Mi Box Debloater running on a Mi Box",
@@ -2077,7 +2108,7 @@ const T = {
     q1: "Do I need to install Rust or ADB?",
     a1: "No Rust toolchain is needed to run the app — it ships as a standalone compiled Rust binary. Windows builds include Android platform-tools, so no PATH setup is required. On Linux and macOS, release archives bundle platform-tools too, and system adb in PATH also works right away.",
     q2: "Can I undo removed or frozen apps?",
-    a2: "Yes. Every run saves a JSON backup storing removed and frozen packages separately. Click Quick restore in the top bar, open the Restore tab, or pass --restore. Removed apps use install-existing, frozen apps use pm enable. User-installed apps like Exxen may need a reinstall from the Play Store.",
+    a2: "Yes. Every run saves a JSON backup that stores removed and frozen packages separately. Use Quick restore in the top bar or the Restore tab. Removed apps come back with install-existing, frozen apps with pm enable. Apps you installed yourself, like Exxen, may need a reinstall from the Play Store.",
     q7: "How do profiles, remote text, and screenshots work?",
     a7: "Custom selections save as mibox_profile_*.json in the app folder and filter out protected packages on load. The Remote tab sends D-pad/media keyevents, injects text (ASCII characters work most reliably via Android input text), and writes lossless PNG screenshots to mibox_screenshot_*.png.",
     q3: "Windows SmartScreen or macOS Gatekeeper warns me.",
@@ -2085,13 +2116,20 @@ const T = {
     q4: "It can't connect to my Mi Box.",
     a4: "Check that your computer and the Mi Box are on the same network, Network debugging is enabled, and you accepted the authorization prompt on the TV. ADB's real error is shown on screen and saved to mibox_debloater.log.",
     q5: "Does it work on other Android TV devices?",
-    a5: "It is made for the Mi Box series. Other devices may work, though package names differ. Export the package list, review it, and run with --dry-run first.",
+    a5: "It is made for the Mi Box series. Other devices may work, but package names differ. Export the package list, review it, and turn on Dry-run first.",
     q6: "Why is dexopt optional?",
     a6: "It compiles every app and can take 10 to 30 minutes on a Mi Box. Most of the speed-up comes from removing or freezing bloat and shortening animations.",
     final_h: "Did it help? Leave a star.",
     final_p: "Stars help other Mi Box owners discover the tool.",
     disclaimer: "Mi Box Debloater is not affiliated with Xiaomi or Google. It is provided as is, and you use it at your own risk. Release builds may include Android SDK Platform-Tools by Google.",
-    l_src: "Source", l_rel: "Releases", l_bug: "Report a bug", readme_lbl: "README (English)"
+    l_src: "Source", l_rel: "Releases", l_bug: "Report a bug", readme_lbl: "README (English)",
+    fl_t: "Leftover cleanup",
+    fl_d: "After a removal the app scans /sdcard/Download for .apk, .apkm, .xapk, .tmp and .log files, plus the Android/data, obb and media folders of the packages you just removed. You tick what to delete, and every path is checked against an allow-list first.",
+    cli_note: "Linux also needs X11 or Wayland and OpenGL libraries.",
+    q8: "Is it safe? Could it brick my box?",
+    a8: "Removal only affects the current user (pm uninstall -k --user 0), the launcher, settings, Play Services and other core packages are protected, and a factory reset brings every system app back. Start with the Light preset and Dry-run if you want to be careful. As with any ADB tool, you use it at your own risk.",
+    q9: "Where does it save my files?",
+    a9: "Backups (mibox_backup_*.json), profiles (mibox_profile_*.json), screenshots (mibox_screenshot_*.png), the device list (mibox_devices.json) and the log (mibox_debloater.log) are written to the folder you launch the app from."
   },
   tr: {
     skip: "İçeriğe geç",
@@ -2107,7 +2145,7 @@ const T = {
     xmas_greet: "Mutlu Yıllar 2027",
     tag_new: "Yeni",
     h1: "Mi Box'ındaki gereksizleri temizle.",
-    sub: "Mi TV+, Mi Music, analitik servisleri ve diğer önceden yüklü uygulamaları dakikalar içinde kaldır ya da dondur. Hazır seçimler, JSON profiller, canlı RAM bilgisi, kumanda, PNG ekran görüntüsü ve otomatik yedek bir arada.",
+    sub: "Mi TV+, Mi Music, analitik servisleri ve diğer önceden yüklü uygulamaları ağ üzerinden kaldır ya da dondur. Root ve kablo gerekmez. Hazır setler, JSON profiller, kalıntı temizliği, dahili kumanda, PNG ekran görüntüsü ve her işlemden sonra JSON yedek bir arada.",
     dl_windows: "Windows için indir",
     dl_macos: "macOS için indir",
     dl_linux: "Linux için indir",
@@ -2129,12 +2167,12 @@ const T = {
     s1_h: "Mi Box'ta hata ayıklamayı aç",
     s1_p: "Ayarlar, Cihaz Tercihleri, Hakkında bölümünde Derleme'ye yedi kez bas. Geliştirici seçenekleri'ni aç ve USB hata ayıklama ya da Ağ hata ayıklamayı etkinleştir. IP adresini Ağ ve İnternet bölümünde bulursun.",
     s2_h: "Windows, Linux veya macOS'te çalıştır",
-    s2_p: "Aynı ağdaki bilgisayarından uygulamayı aç, cihazına etiket ver (mibox_devices.json dosyasına kaydedilir) ve bağlan. Model, Android sürümü, boş /data alanı ve RAM hemen görünür.",
+    s2_p: "Aynı ağdaki bir bilgisayarda uygulamayı aç, Mi Box IP adresini gir (ya da LAN'ı tara ile bul), bir etiket ver ve bağlan. Kayıtlı cihazlar mibox_devices.json dosyasında durur. Model, Android sürümü, boş /data alanı ve RAM hemen görünür.",
     s3_h: "Preset seç, kontrol et ve uygula",
-    s3_p: "Hafif, Telemetri veya Maks. Perf hazır seçimlerini kullan, JSON profil yükle ya da elle işaretle. Kaldır veya Dondur modunu seç — değişiklikten önce JSON yedeği alınır.",
+    s3_p: "Hafif, Telemetri veya Maks. Perf setini seç, bir JSON profil yükle ya da paketleri elle işaretle. Kaldır veya Dondur'u seç. Yapılan değişikliklerin JSON yedeği işlem biter bitmez yazılır, ardından uygulama kalıntı dosyaları temizlemeyi önerir.",
     feat_eye: "Mimari",
     feat_h: "Temkinli tasarım",
-    feat_lead: "Hızlı, hafif ve tüm masaüstü platformlarda tutarlı çalışacak şekilde tasarlandı — artık profil, dondurma ve kumanda araçlarıyla.",
+    feat_lead: "Her masaüstü işletim sisteminde hızlı, hafif ve öngörülebilir. Hazır setler, profiller, dondurma modu, kumanda ve kalıntı temizliği içinde.",
     f0_t: "Rust ile geliştirildi",
     f0_d: "Ek çalışma zamanı bağımlılığı olmadan tek ve hızlı bir yerel Rust binary dosyası olarak derlenir; anında açılır ve güvenilir çalışır.",
     fc_t: "Çoklu platform & iki dil",
@@ -2145,24 +2183,21 @@ const T = {
     ff_d: "Kaldırmak yerine pm disable-user ile dondurma modunu seç. Dondurulan paketler yedekte ayrı tutulur ve pm enable ile geri açılır.",
     fr_t: "Kumanda & ekran görüntüsü",
     fr_d: "Yön, medya ve ses tuşlarını kullan, güvenli şekilde metin gönder ve exec-out screencap -p ile kayıpsız PNG ekran görüntüsü al.",
-    fm_t: "Canlı RAM & önbellek temizliği",
-    fm_d: "Model, Android sürümü, boş /data alanı ve /proc/meminfo üzerinden anlık RAM kullanımını izle; önbelleği tek tıkla temizle.",
-    fd_t: "Etiketli cihaz & hızlı dönüş",
-    fd_d: "Cihazlarını \"Salon\" gibi isimlerle mibox_devices.json dosyasında sakla (eski IP geçmişini otomatik okur) ve üst bardaki tek tıkla Son yedekten dön butonunu kullan.",
-    f1_t: "Yedekle ve geri yükle", f1_d: "JSON yedeği kaldırılan ve dondurulan paketleri ayrı ayrı, eski animasyon hızlarıyla birlikte saklar. Tek tıkla her şey geri döner.",
+    fm_t: "RAM, önbellek ve dexopt",
+    fm_d: "Model, Android sürümü, boş /data alanı ve /proc/meminfo'dan canlı RAM kullanımını izle. Önbelleği tek tıkla temizle ya da istersen dexopt çalıştır (10-30 dk, varsayılan kapalı).",
+    fd_t: "Cihazlar, LAN tarama ve hızlı geri yükleme",
+    fd_d: "Birden fazla kutuyu \"Salon\" gibi etiketlerle mibox_devices.json dosyasına kaydet, LAN'ı tarayarak bul (/24 ağında açık ADB portu 5555'e bakar) ve üst bardaki Hızlı geri yükle ile son işlemi geri al.",
+    f1_t: "Yedekle ve geri yükle", f1_d: "JSON yedeği kaldırılan ve dondurulan paketleri ayrı ayrı, eski animasyon hızlarıyla birlikte saklar. Her işlemin hemen ardından, yarıda iptal etsen bile yazılır; Geri yükle her şeyi geri getirir.",
     f2_t: "Deneme modu", f2_d: "Cihazında hiçbir değişiklik yapmadan nelerin kaldırılacağını ya da dondurulacağını önceden gör.",
     f3_t: "Korumalı paketler", f3_d: "Launcher, ayarlar, Play Hizmetleri ve kritik önekler hem profil yüklemede hem arka plan işçisinde engellenir.",
     f4_t: "ADB hazır & güncelleyici", f4_d: "Sürüm arşivleri Android platform-tools ile gelir ve GitHub güncellemelerini kontrol eder; tekil binary doğrudan güncellenir, arşivde sürüm sayfası açılır.",
     f5_t: "Dürüst sonuç ve log", f5_d: "Her paket için ADB'nin gerçek mesajıyla tamam, donduruldu ya da hata görürsün; log mibox_debloater.log dosyasına yazılır.",
-    f6_t: "Paket listesini aktarma", f6_d: "Cihazındaki tüm paketleri metin dosyasına kaydet — hata bildirimi ve pull request için oldukça pratik.",
-    f7_t: "İsteğe bağlı dexopt", f7_d: "Tüm uygulamaları derlemek Mi Box'ta 10-30 dakika sürdüğü için araç sen açıkça işaretlemediğin sürece çalıştırmaz.",
-    cli_eye: "Log ve CLI",
+    f6_t: "Paket listesi ve katkı", f6_d: "Paket kimliği veya adıyla ara, Güvenli ya da İsteğe bağlı diye filtrele, kutuda olmayan paketleri de göster. Tüm listeyi metin dosyasına aktar ya da aracın henüz bilmediği paketleri GitHub issue'suna yapıştırmak üzere kopyala.",
+    cli_eye: "Canlı log",
     term_h: "Şeffaf çıktı",
-    term_p: "Masaüstü arayüzü dört sade sekmeyi (Temizle, Geri yükle, Paket listesi, Kumanda) her ADB sonucunu gerçek zamanlı gösteren canlı log paneliyle birleştirir.",
-    cli_h: "Betik mi yazıyorsun?",
-    cli_p: "Seçenekleri doğrudan komut satırından ver. İşletim sistemini seçip örnek komutu kopyala.",
-    cli_note_win: "Binary dosya adı indirdiğin release arşivine göre değişebilir.",
-    cli_note_unix: "İpucu: ilk çalıştırmadan önce dosyaya chmod +x vermeyi unutma. Dosya adı release arşivine göre değişebilir.",
+    term_p: "Masaüstü uygulamasında dört sekme (Temizle, Geri yükle, Paket listesi, Kumanda) ve her ADB sonucunu anında gösteren canlı bir log paneli var. Aşağıdaki örnek, bir çalıştırmanın nasıl göründüğünü gösterir.",
+    cli_h: "Kaynaktan derle",
+    cli_p: "Kendin derlemek mi istiyorsun? Güncel bir stable Rust araç zinciri yeterli.",
     copy: "Kopyala", copied: "Kopyalandı",
     shot_h: "Gerçek bir Mi Box'ta çalışması",
     shot_alt_n: "Mi Box Debloater uygulama ekran görüntüsü {n}",
@@ -2201,7 +2236,7 @@ const T = {
     q1: "Rust veya ADB kurmam gerekiyor mu?",
     a1: "Uygulamayı çalıştırmak için Rust veya Cargo kurman gerekmez — tek bir derlenmiş Rust binary dosyası olarak gelir. Windows sürümü Android platform-tools ile birlikte gelir, PATH ayarı istemez. Linux ve macOS sürüm arşivleri de platform-tools içerir; sistemdeki adb de doğrudan çalışır.",
     q2: "Kaldırılan veya dondurulan uygulamaları geri alabilir miyim?",
-    a2: "Evet. Her işlemde kaldırılan ve dondurulan paketler JSON yedeğinde ayrı ayrı saklanır. Üst bardaki Son yedekten dön butonunu, Geri yükle sekmesini veya --restore parametresini kullanabilirsin. Kaldırılanlar install-existing, dondurulanlar pm enable ile geri gelir.",
+    a2: "Evet. Her işlem, kaldırılan ve dondurulan paketleri ayrı ayrı saklayan bir JSON yedeği yazar. Üst bardaki Hızlı geri yükle'yi ya da Geri yükle sekmesini kullan. Kaldırılanlar install-existing, dondurulanlar pm enable ile geri gelir. Exxen gibi sonradan kendin yüklediğin uygulamaları Play Store'dan yeniden kurman gerekebilir.",
     q7: "Profiller, kumandadan yazı ve ekran görüntüsü nasıl çalışır?",
     a7: "Özel seçimler uygulama klasöründe mibox_profile_*.json olarak kaydedilir ve yüklenirken korumalı paketler süzülür. Kumanda sekmesi yön/medya tuşlarını gönderir, metin yazar (Android input text genelde ASCII karakterleri sorunsuz yazar) ve kayıpsız PNG ekran görüntülerini mibox_screenshot_*.png olarak kaydeder.",
     q3: "Windows SmartScreen veya macOS Gatekeeper uyarı veriyor.",
@@ -2209,13 +2244,20 @@ const T = {
     q4: "Mi Box'ıma bağlanamıyor.",
     a4: "Bilgisayarın ile Mi Box'ın aynı ağda olduğunu, Ağ hata ayıklamanın açık olduğunu ve TV'deki izin isteğini onayladığını kontrol et. ADB'nin gerçek hatası ekrana yazılır ve mibox_debloater.log dosyasına kaydedilir.",
     q5: "Diğer Android TV cihazlarında çalışır mı?",
-    a5: "Mi Box serisi için hazırlandı. Diğer cihazlarda çalışabilir ama paket adları farklıdır. Paket listesini dışa aktar, incele ve önce --dry-run ile dene.",
+    a5: "Mi Box serisi için hazırlandı. Diğer cihazlarda çalışabilir ama paket adları farklıdır. Paket listesini dışa aktar, incele ve önce Deneme modunu aç.",
     q6: "Dexopt neden isteğe bağlı?",
     a6: "Tüm uygulamaları derler ve Mi Box'ta 10-30 dakika sürebilir. Hızlanmanın çoğu gereksizleri silmek veya dondurmaktan ve animasyonları kısaltmaktan gelir.",
     final_h: "İşine yaradı mı? Bir yıldız bırak.",
     final_p: "Yıldızlar, diğer Mi Box sahiplerinin aracı bulmasına yardım eder.",
     disclaimer: "Mi Box Debloater, Xiaomi veya Google ile bağlantılı değildir. Olduğu gibi sunulur, kullanım riski sana aittir. Sürüm paketleri Google'ın Android SDK Platform-Tools aracını içerebilir.",
-    l_src: "Kaynak", l_rel: "Sürümler", l_bug: "Hata bildir", readme_lbl: "README (Türkçe)"
+    l_src: "Kaynak", l_rel: "Sürümler", l_bug: "Hata bildir", readme_lbl: "README (Türkçe)",
+    fl_t: "Kalıntı temizliği",
+    fl_d: "Kaldırmadan sonra uygulama /sdcard/Download içindeki .apk, .apkm, .xapk, .tmp ve .log dosyalarını, ayrıca az önce kaldırdığın paketlerin Android/data, obb ve media klasörlerini tarar. Neyin silineceğini sen seçersin, her yol önce bir izin listesinden geçer.",
+    cli_note: "Linux'ta ayrıca X11 ya da Wayland ve OpenGL kütüphaneleri gerekir.",
+    q8: "Güvenli mi? Kutumu bozabilir mi?",
+    a8: "Kaldırma yalnızca mevcut kullanıcıyı etkiler (pm uninstall -k --user 0), launcher, ayarlar, Play Hizmetleri ve diğer çekirdek paketler korunur, fabrika ayarlarına dönmek tüm sistem uygulamalarını geri getirir. Temkinli olmak istersen Hafif setle ve Deneme moduyla başla. Her ADB aracında olduğu gibi sorumluluk sana aittir.",
+    q9: "Dosyalarımı nereye kaydeder?",
+    a9: "Yedekler (mibox_backup_*.json), profiller (mibox_profile_*.json), ekran görüntüleri (mibox_screenshot_*.png), cihaz listesi (mibox_devices.json) ve log (mibox_debloater.log) uygulamayı başlattığın klasöre yazılır."
   }
 };
 
@@ -2742,15 +2784,9 @@ function renderOS(){
   const metaText = verParts.join(" · ");
   $$("[data-version]").forEach(el => { el.textContent = metaText; });
 
-  if (state.os === "windows") {
-    $("#cli-cmd").textContent = "Mi-Box-Debloater.exe --ip 192.168.1.45 --lang " + state.lang + " --dry-run";
-    $("#term-title").textContent = "Mi-Box-Debloater.exe";
-    $("#cli-note").textContent = t("cli_note_win");
-  } else {
-    $("#cli-cmd").textContent = "./Mi-Box-Debloater --ip 192.168.1.45 --lang " + state.lang + " --dry-run";
-    $("#term-title").textContent = state.os === "macos" ? "Mi-Box-Debloater — macOS" : "Mi-Box-Debloater — Linux";
-    $("#cli-note").textContent = t("cli_note_unix");
-  }
+  $("#term-title").textContent = state.os === "windows"
+    ? "Mi-Box-Debloater.exe"
+    : (state.os === "macos" ? "Mi-Box-Debloater — macOS" : "Mi-Box-Debloater — Linux");
 }
 
 function getCategoryList(){
