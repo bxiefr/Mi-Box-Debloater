@@ -4,7 +4,7 @@
 
 # Mi Box Debloater
 
-**Xiaomi Mi Box / Android TV için basit masaüstü arayüzlü (GUI) debloater ve optimizer. Rust + egui, tek dosya.**
+**Debloater & optimizer for Xiaomi Mi Box / Android TV, with a simple desktop GUI. Rust + egui, single binary.**
 
 [![Release](https://img.shields.io/github/v/release/bxiefr/Mi-Box-Debloater?logo=github&color=2ea44f)](https://github.com/bxiefr/Mi-Box-Debloater/releases/latest)
 [![Build](https://img.shields.io/github/actions/workflow/status/bxiefr/Mi-Box-Debloater/build.yml?logo=githubactions&logoColor=white&label=build)](https://github.com/bxiefr/Mi-Box-Debloater/actions/workflows/build.yml)
@@ -15,38 +15,60 @@
 
 [İndir](https://github.com/bxiefr/Mi-Box-Debloater/releases/latest) · [Hata bildir](https://github.com/bxiefr/Mi-Box-Debloater/issues)
 
+<br>
+
+<img src="docs/box.png" alt="Xiaomi Mi Box" width="320">
+
 </div>
 
 ---
 
 ## Neden?
 
-Mi Box; Mi TV+, Mi Music, analitik servisleri ve önceden yüklü yayın uygulamaları gibi istemediğin uygulamalarla gelir. Bu araç onları ağ üzerinden, geri yüklenebilir bir yedek alarak kaldırır.
+Mi Box, istemediğin uygulamalarla gelir: Mi TV+, Mi Music, analitik servisleri, önceden yüklü yayın uygulamaları ve fazlası. Bu araç onları ağ üzerinden, root ve kablo olmadan kaldırır ya da dondurur ve istediğin zaman geri yükleyebileceğin bir yedek tutar.
+
+<p align="center">
+  <img src="docs/ui-debloat.png" alt="Temizle sekmesi" width="49%"> <img src="docs/ui-remote.png" alt="Kumanda sekmesi" width="49%">
+</p>
+<p align="center"><sub>Arayüz görüntüleri simüle edilmiş bir cihaza karşı alınmıştır.</sub></p>
 
 ## Özellikler
 
-- Hangi paketlerin kaldırılacağını kategoriye göre kendin seç, her paketin yanında güvenli / isteğe bağlı etiketi var
-- Canlı log paneli (`mibox_debloater.log` dosyasına da yazılır)
-- Deneme modu (dry-run), onay penceresi, iptal düğmesi
-- Yedekleme ve geri yükleme. Yedek biçimi düz JSON ve eski Python sürümüyle aynı
-- Korumalı paketler (launcher, ayarlar, Play Services, `com.droidlogic*` vb.) asla kaldırılamaz
-- Daha hızlı arayüz: animasyon hızı ayarı, isteğe bağlı dexopt
-- Paket listesini dışa aktarma
-- Türkçe ve İngilizce arayüz
+- **Kaldır veya Dondur.** Kaldır, mevcut kullanıcı için siler (`pm uninstall -k --user 0`). Dondur yalnızca uygulamayı devre dışı bırakır (`pm disable-user --user 0`) ve tamamen geri alınabilir.
+- **Hazır setler.** Hafif, Telemetri ve Maks. Perf tek tıkla mantıklı bir seçim yapar. İstersen paketleri kategorilere göre elle de işaretleyebilirsin (Güvenli / İsteğe bağlı etiketiyle).
+- **JSON profiller.** Seçimini `mibox_profile_*.json` olarak kaydet, başka bir kutuya yükle. Korumalı paketler yüklenirken süzülür.
+- **Yedekleme ve geri yükleme.** JSON yedeği kaldırılan ve dondurulan paketleri ayrı ayrı, animasyon hızlarıyla birlikte saklar. Her işlemden hemen sonra (iptal etsen bile) yazılır, üst bardaki **Hızlı geri yükle** son işlemi geri alır.
+- **Kalıntı temizliği.** Kaldırmadan sonra uygulama `/sdcard/Download` içindeki `.apk`, `.apkm`, `.xapk`, `.tmp` ve `.log` dosyalarını, ayrıca kaldırılan paketlerin `Android/data`, `obb` ve `media` klasörlerini tarar. Neyin silineceğini sen seçersin, her yol önce bir izin listesinden geçer.
+- **Güvenlik ağı.** Korumalı paketler (launcher, ayarlar, Play Hizmetleri, `com.droidlogic*` ve fazlası) asla kaldırılamaz. Deneme modu, onay penceresi ve iptal düğmesi var.
+- **Cihazlar.** Birden fazla kutuyu etiketle `mibox_devices.json` dosyasına kaydet, **Ağda ara** ile bul (/24 ağında 5555 portunda ADB arar).
+- **Cihaz bilgisi ve ayar.** Model, Android sürümü, boş `/data`, canlı RAM, önbellek temizleme, animasyon hızı (0.0x / 0.5x / 1.0x), isteğe bağlı dexopt ve sonda yeniden başlatma.
+- **Kumanda sekmesi.** Yön tuşları, sistem ve medya tuşları, metin gönderme ve PNG ekran görüntüsü (`mibox_screenshot_*.png`).
+- **Paket listesi.** Arama, Güvenli / İsteğe bağlı filtresi, cihazda olmayan paketleri gösterme, metin dosyasına aktarma ve bilinmeyen paketleri GitHub issue'su için kopyalama.
+- **Güncelleme kontrolü.** Yeni sürüm çıkınca uygulama haber verir.
+- **Canlı log** paneli, ayrıca `mibox_debloater.log` dosyasına yazılır. Türkçe ve İngilizce arayüz.
 
 ## Hızlı başlangıç
 
-1. **Mi Box'ta hata ayıklamayı aç:** Ayarlar, Cihaz Tercihleri, Hakkında, *Derleme* üzerine 7 kez bas. Sonra Geliştirici seçenekleri'nden **Ağ hata ayıklama**'yı aç.
-2. **Mi Box IP adresini** ağ ayarlarından bul.
-3. [Son sürümden](https://github.com/bxiefr/Mi-Box-Debloater/releases/latest) sistemine uygun dosyayı indir ve aynı ağdaki bir bilgisayarda çalıştır.
-   - **Windows:** `Mi-Box-Debloater-vX.Y.Z-windows-x64.zip`. Çıkar ve `platform-tools` klasörünü exe'nin yanında bırak. ADB içinde, ayrıca bir şey kurman gerekmez.
-   - **Linux / macOS:** sistemine uygun `.tar.gz`. ADB (`platform-tools`) `PATH`'te olmalı ya da `platform-tools` klasörünü binary'nin yanına koy.
-4. IP'yi gir, **Bağlan**'a bas, ilk seferde TV ekranındaki hata ayıklama iznini onayla.
-5. Seçimi gözden geçir ve **Temizle**'ye bas.
+1. **Mi Box'ta hata ayıklamayı aç:** Ayarlar, Cihaz Tercihleri, Hakkında, *Derleme*'ye 7 kez bas. Sonra Geliştirici seçenekleri'nden **Ağ hata ayıklama**'yı aç.
+2. Ağ ayarlarından **Mi Box IP adresini** bul (ya da uygulamadaki **Ağda ara**'yı kullan).
+3. [Son sürümden](https://github.com/bxiefr/Mi-Box-Debloater/releases/latest) sistemine uygun dosyayı indir ve aynı ağdaki bir bilgisayarda çalıştır. Sürüm arşivleri ADB'yi (`platform-tools`) içerir, ayrıca bir şey kurmana gerek yok. `platform-tools` klasörünü uygulamanın yanında tut.
+   - Windows: `Mi-Box-Debloater-vX.Y.Z-windows-x64.zip`
+   - Linux: `...-linux-x64.tar.gz`
+   - macOS (Apple silicon): `...-macos-arm64.tar.gz`
+4. IP'yi gir, **Bağlan**'a bas ve ilk seferde TV'deki hata ayıklama isteğini onayla.
+5. Bir hazır set ya da kendi seçimini yap, sonra **Debloat**'a bas.
 
 ## Kaldırma nasıl çalışır
 
-Paketler yalnızca mevcut kullanıcı için kaldırılır (`pm uninstall -k --user 0`), APK sistem bölümünde kalır. Her çalıştırmada bir `mibox_backup_*.json` dosyası yazılır ve **Geri yükle** paketleri `cmd package install-existing` ile geri getirir. Sonradan kendin yüklediğin uygulamaları Play Store'dan tekrar kurman gerekebilir, uygulama bunları sana söyler.
+Paketler yalnızca mevcut kullanıcı için kaldırılır, APK sistem bölümünde durur ve fabrika ayarlarına dönmek tüm sistem uygulamalarını geri getirir. **Geri yükle**, paketleri `cmd package install-existing` (kaldırılanlar) veya `pm enable` (dondurulanlar) ile geri getirir. Kendi yüklediğin uygulamaları Play Store'dan yeniden kurman gerekebilir, uygulama hangileri olduğunu söyler. Sorumluluk sana aittir; Hafif set ve Deneme moduyla başlaman iyi olur.
+
+## Dosyalar nereye kaydedilir
+
+Her şey uygulamayı başlattığın klasöre yazılır: `mibox_backup_*.json`, `mibox_profile_*.json`, `mibox_screenshot_*.png`, `mibox_packages_*.txt`, `mibox_devices.json` ve `mibox_debloater.log`.
+
+## Paket önerisi
+
+Listede olmayan bir paket mi buldun? Paket listesi sekmesinde **Bilinmeyen paketleri kopyala**'yı kullan ve bir [issue](https://github.com/bxiefr/Mi-Box-Debloater/issues) olarak yapıştır. Paket tablosu `src/data.rs` içindedir.
 
 ## Kaynaktan derleme
 
@@ -55,11 +77,11 @@ cargo run --release
 cargo test
 ```
 
-Güncel bir stable Rust araç zinciri gerekir. Linux'ta ayrıca olağan X11/Wayland ve OpenGL kütüphaneleri lazım.
+Güncel bir stable Rust araç zinciri gerekir. Linux'ta ayrıca X11/Wayland ve OpenGL kütüphaneleri, ve `PATH` üzerinde ya da çalıştırılabilir dosyanın yanındaki `platform-tools` klasöründe ADB gerekir.
 
 ## Sürümler
 
-`v1.2.0` gibi bir etiket (tag) gönderince GitHub Actions iş akışı testleri çalıştırır, Windows, Linux ve macOS (Apple silicon) için derler ve sürüm yayınlar. Actions sekmesinden elle de başlatılabilir.
+`v1.2.0` gibi bir etiket gönderince GitHub Actions iş akışı clippy ve testleri çalıştırır, `platform-tools` dahil Windows, Linux ve macOS (Apple silicon) için derler ve sürüm yayınlar. Actions sekmesinden elle de başlatılabilir.
 
 ## Lisans
 

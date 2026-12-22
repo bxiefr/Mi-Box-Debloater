@@ -15,38 +15,60 @@
 
 [Download](https://github.com/bxiefr/Mi-Box-Debloater/releases/latest) · [Report a bug](https://github.com/bxiefr/Mi-Box-Debloater/issues)
 
+<br>
+
+<img src="docs/box.png" alt="Xiaomi Mi Box" width="320">
+
 </div>
 
 ---
 
 ## Why?
 
-Mi Box ships with apps you never asked for: Mi TV+, Mi Music, analytics services, preinstalled streaming apps and more. This tool removes them over the network with a backup you can restore any time.
+Mi Box ships with apps you never asked for: Mi TV+, Mi Music, analytics services, preinstalled streaming apps and more. This tool removes or freezes them over your network, without root and without cables, and keeps a backup you can restore any time.
+
+<p align="center">
+  <img src="docs/ui-debloat.png" alt="Debloat tab" width="49%"> <img src="docs/ui-remote.png" alt="Remote tab" width="49%">
+</p>
+<p align="center"><sub>Interface screenshots captured against a simulated device.</sub></p>
 
 ## Features
 
-- Pick exactly which packages to remove, grouped by category, with a safe / optional label on each one
-- Live log panel (also written to `mibox_debloater.log`)
-- Dry-run mode, confirmation dialog, cancel button
-- Backup and restore. The backup format is plain JSON and is the same as the earlier Python version
-- Protected packages (launcher, settings, Play Services, `com.droidlogic*`, ...) can never be removed
-- Faster UI: animation speed tuning, optional dexopt
-- Package list export
-- Turkish and English interface
+- **Remove or Freeze.** Remove uninstalls for the current user (`pm uninstall -k --user 0`). Freeze only disables the app (`pm disable-user --user 0`) and is fully reversible.
+- **Presets.** Light, Telemetry and Max Perf pick a sensible set in one click. You can also tick packages by hand, grouped by category with a Safe / Optional label.
+- **JSON profiles.** Save your selection as `mibox_profile_*.json` and load it on another box. Protected packages are filtered out on load.
+- **Backup and restore.** A JSON backup lists removed and frozen packages separately plus your animation scales. It is written right after each run (even if you cancel) and **Quick restore** in the top bar undoes the last run.
+- **Leftover cleanup.** After a removal the app scans `/sdcard/Download` for `.apk`, `.apkm`, `.xapk`, `.tmp` and `.log` files and the `Android/data`, `obb` and `media` folders of the removed packages. You choose what to delete, and every path is checked against an allow-list first.
+- **Safety net.** Protected packages (launcher, settings, Play Services, `com.droidlogic*` and more) can never be removed. Dry-run, a confirmation dialog and a cancel button are included.
+- **Devices.** Save several boxes with labels in `mibox_devices.json` and find them with **Scan LAN** (looks for ADB on port 5555 in your /24 network).
+- **Device info and tuning.** Model, Android version, free `/data` and live RAM, cache trimming, animation speed (0.0x / 0.5x / 1.0x), optional dexopt and an optional reboot afterwards.
+- **Remote tab.** D-Pad, system and media keys, text input and PNG screenshots (`mibox_screenshot_*.png`).
+- **Package list.** Search, Safe / Optional filter, show packages that are not on the device, export to a text file, and copy unknown packages for a GitHub issue.
+- **Update check.** The app tells you when a newer release is available.
+- **Live log** panel, also written to `mibox_debloater.log`. Turkish and English interface.
 
 ## Quick start
 
 1. **Enable debugging on your Mi Box:** Settings, Device Preferences, About, tap *Build* 7 times. Then Developer options and turn on **Network debugging**.
-2. **Find the Mi Box IP address** in the network settings.
-3. **Download** the build for your system from the [latest release](https://github.com/bxiefr/Mi-Box-Debloater/releases/latest) and run it on a computer in the same network.
-   - **Windows:** `Mi-Box-Debloater-vX.Y.Z-windows-x64.zip`. Extract it and keep the `platform-tools` folder next to the exe. ADB is included, nothing else to install.
-   - **Linux / macOS:** the `.tar.gz` for your system. ADB (`platform-tools`) must be on your `PATH`, or put a `platform-tools` folder next to the binary.
+2. **Find the Mi Box IP address** in the network settings (or use **Scan LAN** in the app).
+3. **Download** the build for your system from the [latest release](https://github.com/bxiefr/Mi-Box-Debloater/releases/latest) and run it on a computer in the same network. Release archives include ADB (`platform-tools`), so there is nothing else to install. Keep the `platform-tools` folder next to the app.
+   - Windows: `Mi-Box-Debloater-vX.Y.Z-windows-x64.zip`
+   - Linux: `...-linux-x64.tar.gz`
+   - macOS (Apple silicon): `...-macos-arm64.tar.gz`
 4. Enter the IP, press **Connect** and accept the debugging prompt on the TV the first time.
-5. Review the selection and press **Debloat**.
+5. Pick a preset or your own selection, then press **Debloat**.
 
 ## How removal works
 
-Packages are removed for the current user only (`pm uninstall -k --user 0`), the APK stays on the system partition. Every run writes a `mibox_backup_*.json` file, and **Restore** brings the packages back with `cmd package install-existing`. Apps you installed yourself may need to be reinstalled from the Play Store, and the app tells you which ones.
+Packages are removed for the current user only, the APK stays on the system partition and a factory reset brings every system app back. **Restore** brings packages back with `cmd package install-existing` (removed) or `pm enable` (frozen). Apps you installed yourself may need to be reinstalled from the Play Store, and the app tells you which ones. Use it at your own risk; starting with the Light preset and Dry-run is a good idea.
+
+## Where files are saved
+
+Everything is written to the folder you launch the app from: `mibox_backup_*.json`, `mibox_profile_*.json`, `mibox_screenshot_*.png`, `mibox_packages_*.txt`, `mibox_devices.json` and `mibox_debloater.log`.
+
+## Contributing packages
+
+Found a package that is missing from the list? Use **Copy unknown packages** in the Package list tab and paste it into an [issue](https://github.com/bxiefr/Mi-Box-Debloater/issues). The package table lives in `src/data.rs`.
 
 ## Build from source
 
@@ -55,11 +77,11 @@ cargo run --release
 cargo test
 ```
 
-Needs a recent stable Rust toolchain. On Linux you also need the usual X11/Wayland and OpenGL libraries.
+Needs a recent stable Rust toolchain. On Linux you also need the usual X11/Wayland and OpenGL libraries, and ADB on your `PATH` or in a `platform-tools` folder next to the binary.
 
 ## Releases
 
-Pushing a tag like `v1.2.0` runs the GitHub Actions workflow, which tests, builds for Windows, Linux and macOS (Apple silicon) and publishes a release. It can also be started manually from the Actions tab.
+Pushing a tag like `v1.2.0` runs the GitHub Actions workflow, which runs clippy and tests, builds for Windows, Linux and macOS (Apple silicon) with `platform-tools` bundled and publishes a release. It can also be started manually from the Actions tab.
 
 ## License
 
