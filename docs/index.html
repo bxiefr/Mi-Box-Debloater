@@ -947,6 +947,32 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   background:var(--accent);
 }
 
+/* Presets & contributing */
+.sub-h{margin:56px 0 8px;font-size:clamp(22px,3vw,28px);font-weight:700;letter-spacing:-.025em}
+.sub-lead{margin:0 0 24px;max-width:62ch;color:var(--ink-2);font-size:15.5px;line-height:1.65}
+.preset-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:820px){.preset-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.preset-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:22px}
+.preset-card h4{margin:0 0 4px;font-size:16px;font-weight:700;letter-spacing:-.015em}
+.preset-card__n{font-family:var(--mono);font-size:12px;color:var(--ink-3);margin-bottom:10px}
+.preset-card p{margin:0;font-size:14px;line-height:1.6;color:var(--ink-2)}
+.preset-more{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md)}
+.preset-more summary{cursor:pointer;padding:14px 18px;font-family:var(--mono);font-size:12.5px;font-weight:500;color:var(--ink-2)}
+.preset-more .table-wrap{border:0;border-top:1px solid var(--line);border-radius:0;max-height:480px;overflow:auto}
+.pkgs .pm{text-align:center;width:88px}
+.pkgs td.pm{font-family:var(--font);font-size:14px;color:var(--ink-3)}
+.pkgs td.pm.on{color:#10B981;font-weight:700}
+.pkgs td.pm-name{width:auto}
+.pkgs td.pm-name small{display:block;margin-top:2px;font-family:var(--mono);font-size:11.5px;color:var(--ink-3);word-break:break-all}
+.contrib{
+  margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 24px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:22px 24px;
+}
+.contrib h4{margin:0 0 6px;font-size:16px;font-weight:700;letter-spacing:-.015em}
+.contrib p{margin:0;max-width:60ch;font-size:14.5px;line-height:1.65;color:var(--ink-2)}
+.contrib__steps{margin:10px 0 0;padding-left:18px;font-size:14px;line-height:1.7;color:var(--ink-2)}
+.contrib__btns{display:flex;flex-wrap:wrap;gap:10px}
+
 /* Safety Architecture */
 .safe-grid{
   margin-top:clamp(26px,4vw,36px);
@@ -1742,6 +1768,37 @@ adb shell pm enable --user 0 &lt;package&gt;</code>
         <p class="empty" id="empty" hidden></p>
       </div>
       <p class="note" data-i18n="pkg_note">Streaming apps and optional features like SmartShare aren't everyone's definition of bloat, so the tool asks about each one and leaves them unchecked by default.</p>
+
+      <h3 class="sub-h" id="presets" data-i18n="pr_h">What each preset picks</h3>
+      <p class="sub-lead" data-i18n="pr_p">Presets only tick boxes for you, you can still change the selection before pressing Debloat. The counts below come from the live package list.</p>
+      <div class="preset-grid" id="preset-grid"></div>
+      <details class="preset-more">
+        <summary data-i18n="pr_more">Show the full preset table</summary>
+        <div class="table-wrap">
+          <table class="pkgs">
+            <thead><tr><th scope="col" data-i18n="th_pkg">Package</th><th class="pm" scope="col" id="pm-l">Light</th><th class="pm" scope="col" id="pm-t">Telemetry</th><th class="pm" scope="col" id="pm-m">Max Perf</th></tr></thead>
+            <tbody id="preset-body"></tbody>
+          </table>
+        </div>
+      </details>
+
+      <h3 class="sub-h" id="contribute" data-i18n="ct_h">Found a package we missed?</h3>
+      <div class="contrib">
+        <div>
+          <h4 data-i18n="ct_t">Help grow the list</h4>
+          <p data-i18n="ct_p">The package table lives in one file, so improving it is easy even if you don't write Rust.</p>
+          <ol class="contrib__steps">
+            <li data-i18n="ct_s1">Open the Package list tab and press "Copy unknown packages (GitHub)".</li>
+            <li data-i18n="ct_s2">Paste it into a new issue and tell us what the app is and whether anything broke after removing it.</li>
+            <li data-i18n="ct_s3">Prefer a pull request? Add a line to src/data.rs and run cargo test.</li>
+          </ol>
+        </div>
+        <div class="contrib__btns">
+          <a class="btn btn--primary" href="https://github.com/bxiefr/Mi-Box-Debloater/issues/new" target="_blank" rel="noopener" data-i18n="ct_b1">Open an issue</a>
+          <a class="btn btn--ghost" href="https://github.com/bxiefr/Mi-Box-Debloater/blob/main/src/data.rs" target="_blank" rel="noopener" data-i18n="ct_b2">Edit data.rs</a>
+        </div>
+      </div>
+
     </div>
   </section>
 
@@ -2126,6 +2183,24 @@ const T = {
     fl_t: "Leftover cleanup",
     fl_d: "After a removal the app scans /sdcard/Download for .apk, .apkm, .xapk, .tmp and .log files, plus the Android/data, obb and media folders of the packages you just removed. You tick what to delete, and every path is checked against an allow-list first.",
     cli_note: "Linux also needs X11 or Wayland and OpenGL libraries.",
+    pr_h: "What each preset picks",
+    pr_p: "Presets only tick boxes for you, you can still change the selection before pressing Debloat. The counts below come from the live package list.",
+    pr_more: "Show the full preset table",
+    pr_l: "Light",
+    pr_t: "Telemetry",
+    pr_m: "Max Perf",
+    pr_count: "{n} packages",
+    pr_l_d: "Every package marked Safe. Optional apps like streaming services and SmartShare stay untouched.",
+    pr_t_d: "Only the analytics and feedback services. Keeps all your apps and features, just stops the reporting.",
+    pr_m_d: "Everything in Light plus ambient mode, TalkBack, Dynamic System Updates, Hotspot 2.0 login and on-device personalization.",
+    ct_h: "Found a package we missed?",
+    ct_t: "Help grow the list",
+    ct_p: "The package table lives in one file, so improving it is easy even if you don't write Rust.",
+    ct_s1: "Open the Package list tab and press \"Copy unknown packages (GitHub)\".",
+    ct_s2: "Paste it into a new issue and tell us what the app is and whether anything broke after removing it.",
+    ct_s3: "Prefer a pull request? Add a line to src/data.rs and run cargo test.",
+    ct_b1: "Open an issue",
+    ct_b2: "Edit data.rs",
     q8: "Is it safe? Could it brick my box?",
     a8: "Removal only affects the current user (pm uninstall -k --user 0), the launcher, settings, Play Services and other core packages are protected, and a factory reset brings every system app back. Start with the Light preset and Dry-run if you want to be careful. As with any ADB tool, you use it at your own risk.",
     q9: "Where does it save my files?",
@@ -2254,6 +2329,24 @@ const T = {
     fl_t: "Kalıntı temizliği",
     fl_d: "Kaldırmadan sonra uygulama /sdcard/Download içindeki .apk, .apkm, .xapk, .tmp ve .log dosyalarını, ayrıca az önce kaldırdığın paketlerin Android/data, obb ve media klasörlerini tarar. Neyin silineceğini sen seçersin, her yol önce bir izin listesinden geçer.",
     cli_note: "Linux'ta ayrıca X11 ya da Wayland ve OpenGL kütüphaneleri gerekir.",
+    pr_h: "Hazır setler neyi seçer",
+    pr_p: "Hazır setler yalnızca kutuları senin için işaretler, Debloat'a basmadan önce seçimi değiştirebilirsin. Aşağıdaki sayılar canlı paket listesinden gelir.",
+    pr_more: "Tüm set tablosunu göster",
+    pr_l: "Hafif",
+    pr_t: "Telemetri",
+    pr_m: "Maks. Perf",
+    pr_count: "{n} paket",
+    pr_l_d: "Güvenli işaretli tüm paketler. Yayın servisleri ve SmartShare gibi isteğe bağlı uygulamalara dokunmaz.",
+    pr_t_d: "Yalnızca analitik ve geri bildirim servisleri. Uygulamaların ve özelliklerin kalır, sadece raporlama durur.",
+    pr_m_d: "Hafif setin tamamı, ayrıca ortam modu, TalkBack, Dinamik Sistem Güncellemeleri, Hotspot 2.0 girişi ve cihaz içi kişiselleştirme.",
+    ct_h: "Bizim kaçırdığımız bir paket mi buldun?",
+    ct_t: "Listeyi büyütmeye yardım et",
+    ct_p: "Paket tablosu tek bir dosyada, Rust bilmesen de geliştirmek kolay.",
+    ct_s1: "Paket listesi sekmesini aç ve \"Bilinmeyen paketleri kopyala (GitHub)\" düğmesine bas.",
+    ct_s2: "Yeni bir issue'ya yapıştır, uygulamanın ne olduğunu ve kaldırınca bir şey bozulup bozulmadığını yaz.",
+    ct_s3: "Pull request mi tercih edersin? src/data.rs dosyasına bir satır ekle ve cargo test çalıştır.",
+    ct_b1: "Issue aç",
+    ct_b2: "data.rs'i düzenle",
     q8: "Güvenli mi? Kutumu bozabilir mi?",
     a8: "Kaldırma yalnızca mevcut kullanıcıyı etkiler (pm uninstall -k --user 0), launcher, ayarlar, Play Hizmetleri ve diğer çekirdek paketler korunur, fabrika ayarlarına dönmek tüm sistem uygulamalarını geri getirir. Temkinli olmak istersen Hafif setle ve Deneme moduyla başla. Her ADB aracında olduğu gibi sorumluluk sana aittir.",
     q9: "Dosyalarımı nereye kaydeder?",
@@ -2957,6 +3050,40 @@ function renderLive(){
   renderOS();
 }
 
+const PRESET_EXTRA = ["com.google.android.apps.tv.dreamx","com.google.android.marvin.talkback","com.android.dynsystem","com.android.hotspot2.osulogin","com.android.ondevicepersonalization.services"];
+const presetHit = {
+  light: p => !p.optional,
+  telemetry: p => p.catKey === "analytics" || p.pkg === "com.google.android.feedback",
+  max: p => !p.optional || PRESET_EXTRA.includes(p.pkg)
+};
+function renderPresets(){
+  const grid = $("#preset-grid"); if (!grid) return;
+  const defs = [["light","pr_l","pr_l_d"],["telemetry","pr_t","pr_t_d"],["max","pr_m","pr_m_d"]];
+  grid.textContent = "";
+  defs.forEach(([k,n,d]) => {
+    const cnt = state.packages.filter(presetHit[k]).length;
+    const c = document.createElement("div"); c.className = "preset-card";
+    const h4 = document.createElement("h4"); h4.textContent = t(n);
+    const meta = document.createElement("div"); meta.className = "preset-card__n"; meta.textContent = t("pr_count", { n: cnt });
+    const pp = document.createElement("p"); pp.textContent = t(d);
+    c.append(h4, meta, pp); grid.appendChild(c);
+  });
+  $("#pm-l").textContent = t("pr_l"); $("#pm-t").textContent = t("pr_t"); $("#pm-m").textContent = t("pr_m");
+  const body = $("#preset-body"); body.textContent = "";
+  state.packages.forEach(p => {
+    const tr = document.createElement("tr");
+    const a = document.createElement("td"); a.className = "pm-name";
+    a.append(document.createTextNode(pkgDesc(p)));
+    const sm = document.createElement("small"); sm.textContent = p.pkg; a.appendChild(sm);
+    tr.appendChild(a);
+    ["light","telemetry","max"].forEach(k => {
+      const td = document.createElement("td"); const on = presetHit[k](p);
+      td.className = "pm" + (on ? " on" : ""); td.textContent = on ? "✓" : "–"; tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+}
+
 function applyLang(lang){
   state.lang = T[lang] ? lang : "en";
   document.documentElement.lang = state.lang;
@@ -2971,6 +3098,7 @@ function applyLang(lang){
   renderGuards();
   renderChips();
   renderPackages();
+  renderPresets();
   renderTerminal();
   updateScreenshotUI();
   renderLive();
