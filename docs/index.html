@@ -309,10 +309,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   padding-block:5px;
   font-size:12px;font-weight:600;
 }
-.xmas-dock__yr{
-  font-family:var(--mono);font-size:11px;font-weight:700;
-  color:var(--fest-red);margin-right:2px;letter-spacing:.03em;
-}
 .xmas-pill{
   display:inline-flex;align-items:center;gap:5px;
   border:1px solid var(--line);
@@ -471,14 +467,9 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 }
 .status-pill strong{color:var(--ink);font-weight:600}
 .status-sep{color:var(--line-strong)}
-.xmas-greet{
-  display:none;align-items:center;gap:5px;
-  padding:2px 8px;border-radius:999px;
-  background:linear-gradient(135deg, rgba(239,68,68,.16), rgba(16,185,129,.16));
-  border:1px solid color-mix(in srgb,var(--fest-gold) 35%,transparent);
-  color:var(--fest-gold);font-weight:700;font-size:11px;
-}
-:root[data-xmas="on"] .xmas-greet{display:inline-flex}
+.xmas-greet,.xmas-sep{display:none;color:var(--ink-3);font-weight:500}
+:root[data-xmas="on"] .xmas-greet,:root[data-xmas="on"] .xmas-sep{display:inline}
+.xmas-sep{color:var(--line-strong)}
 
 .hero h1{
   margin:0;
@@ -530,91 +521,60 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   font-family:var(--mono);font-size:11.5px;line-height:1.5;color:var(--ink-3);
 }
 
-/* Mi Box Hardware Showcase */
-.stage-card{
+/* Hopping Mi Box beside the headline */
+.hero__headline{
   position:relative;
-  margin-top:clamp(32px,5vw,56px);
-  width:min(920px,100%);
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:var(--r-lg);
-  padding:clamp(14px,2.6vw,26px);
-  box-shadow:var(--shadow-md);
-  overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;
+  max-width:100%;
 }
-.box-showcase{
-  position:relative;
-  margin:0;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:clamp(14px,2vw,22px);
-  min-height:clamp(210px,32vw,360px);
-  padding:clamp(22px,4vw,44px) clamp(14px,3vw,32px) clamp(14px,2.2vw,22px);
-  border-radius:calc(var(--r-lg) - 6px);
-  background:radial-gradient(ellipse 75% 60% at 50% 44%,var(--surface-2),transparent 78%);
+.hero__box{
+  position:relative;flex:none;
+  width:clamp(118px,38vw,160px);
+  margin-top:10px;
+  pointer-events:none;user-select:none;
 }
-.box-showcase__glow{
-  position:absolute;
-  width:min(66%,500px);
-  height:38%;
-  bottom:18%;
-  left:50%;
-  transform:translateX(-50%);
-  border-radius:50%;
-  background:radial-gradient(ellipse at center,color-mix(in srgb,var(--accent) 18%,transparent),transparent 72%);
-  filter:blur(26px);
-  pointer-events:none;
+.hero__box img{
+  position:relative;z-index:1;display:block;width:100%;height:auto;
+  transform-origin:50% 100%;
+  filter:drop-shadow(0 10px 14px rgba(14,15,18,.28));
+  animation:box-hop 2.6s cubic-bezier(.3,.1,.3,1) infinite;
 }
-:root[data-xmas="on"][data-xmas-lights="on"] .box-showcase__glow{
-  background:radial-gradient(ellipse at center,
-    rgba(239,68,68,.18) 0%,
-    rgba(251,191,36,.15) 45%,
-    rgba(16,185,129,.18) 75%,
-    transparent 85%);
+.hero__box::after{
+  content:"";position:absolute;left:14%;right:14%;bottom:3%;height:9%;
+  border-radius:50%;background:rgba(14,15,18,.30);filter:blur(7px);
+  animation:box-shadow-hop 2.6s cubic-bezier(.3,.1,.3,1) infinite;
 }
-.box-showcase__img{
-  position:relative;z-index:1;
-  display:block;
-  width:min(560px,100%);
-  height:auto;
-  max-height:clamp(190px,38vw,350px);
-  object-fit:contain;
-  object-position:center;
-  margin-inline:auto;
-  border-radius:12px;
-  filter:drop-shadow(0 24px 32px rgba(14,15,18,.26));
-  transition:transform .3s ease,filter .25s ease;
-}
+:root[data-theme="dark"] .hero__box img{filter:drop-shadow(0 12px 18px rgba(0,0,0,.7)) drop-shadow(0 0 1px rgba(255,255,255,.18))}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]) .box-showcase__img{
-    filter:drop-shadow(0 28px 40px rgba(0,0,0,.72));
+  :root:not([data-theme="light"]) .hero__box img{filter:drop-shadow(0 12px 18px rgba(0,0,0,.7)) drop-shadow(0 0 1px rgba(255,255,255,.18))}
+}
+@keyframes box-hop{
+  0%,62%,100%{transform:translateY(0) scale(1,1)}
+  8%{transform:translateY(0) scale(1.06,.93)}
+  24%{transform:translateY(-26px) scale(.97,1.04)}
+  40%{transform:translateY(0) scale(1.05,.94)}
+  48%{transform:translateY(-8px) scale(1,1)}
+  55%{transform:translateY(0) scale(1.02,.98)}
+}
+@keyframes box-shadow-hop{
+  0%,62%,100%{transform:scaleX(1);opacity:1}
+  24%{transform:scaleX(.7);opacity:.5}
+  40%{transform:scaleX(1.05);opacity:1}
+  48%{transform:scaleX(.88);opacity:.75}
+}
+@media (min-width:860px){
+  .hero__headline{display:block;width:fit-content}
+  .hero__box{
+    position:absolute;left:100%;top:50%;
+    width:clamp(150px,15vw,230px);
+    margin:0 0 0 calc(clamp(2px,.8vw,14px) - var(--shift,0px));
+    translate:0 -50%;
   }
-}
-:root[data-theme="dark"] .box-showcase__img{
-  filter:drop-shadow(0 28px 40px rgba(0,0,0,.72));
-}
-@media (hover:hover){
-  .box-showcase__img:hover{transform:translateY(-3px)}
-}
-.box-showcase__caption{
-  position:relative;z-index:1;
-  display:flex;flex-wrap:wrap;justify-content:center;gap:8px;
-}
-.box-chip{
-  font-family:var(--mono);
-  font-size:clamp(11px,1.15vw,12px);
-  font-weight:500;
-  line-height:1.35;
-  padding:5px 11px;
-  border-radius:999px;
-  background:var(--surface);
-  border:1px solid var(--line);
-  color:var(--ink-2);
-  box-shadow:var(--shadow-sm);
 }
 
 /* Spec Ribbon */
 .spec-strip{
-  margin-top:18px;
+  margin-top:clamp(28px,4vw,44px);
   width:min(920px,100%);
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
   background:var(--surface);
@@ -959,6 +919,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 .preset-more{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md)}
 .preset-more summary{cursor:pointer;padding:14px 18px;font-family:var(--mono);font-size:12.5px;font-weight:500;color:var(--ink-2)}
 .preset-more .table-wrap{border:0;border-top:1px solid var(--line);border-radius:0;max-height:480px;overflow:auto}
+.preset-note{margin:0;padding:12px 18px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3)}
 .pkgs .pm{text-align:center;width:88px}
 .pkgs td.pm{font-family:var(--font);font-size:14px;color:var(--ink-3)}
 .pkgs td.pm.on{color:#10B981;font-weight:700}
@@ -1230,8 +1191,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
     text-align:center;
     padding:12px 16px;
   }
-  .box-showcase{padding:20px 12px 14px;gap:14px}
-  .box-chip{font-size:11px;padding:4px 9px}
   .spec-item{padding:13px 14px}
   .search-wrap{max-width:none}
   .cli-box{flex-direction:column}
@@ -1253,8 +1212,8 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  body,.btn,.box-showcase__img,.faq summary::after,.card,.steps li,.reveal-ready,.shot-dot,.shot-nav{transition:none}
-  .bulb,.bulb::after,.scroll-progress,.shot-slide.is-active{animation:none}
+  body,.btn,.faq summary::after,.card,.steps li,.reveal-ready,.shot-dot,.shot-nav{transition:none}
+  .bulb,.bulb::after,.scroll-progress,.shot-slide.is-active,.hero__box img,.hero__box::after{animation:none}
   .snow-canvas{display:none !important}
   .reveal-ready{opacity:1;transform:none}
 }
@@ -1340,7 +1299,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 
   <div class="xmas-dock" id="xmas-dock" role="group" aria-label="New Year theme controls" data-i18n-aria="xmas_controls">
     <div class="container xmas-dock__inner">
-      <span class="xmas-dock__yr">2027</span>
       <button type="button" class="xmas-pill" id="toggle-lights" aria-pressed="true"><i></i><span data-i18n="xmas_leds">LEDs</span></button>
       <button type="button" class="xmas-pill" id="toggle-snow" data-snow aria-pressed="true"><i></i><span data-i18n="xmas_snow">Snow</span></button>
       <button type="button" class="xmas-close" id="close-xmas" aria-label="Disable New Year theme" data-i18n-aria="xmas_close">×</button>
@@ -1360,10 +1318,14 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
         <span>Windows · Linux · macOS</span>
         <span class="status-sep" data-version-sep hidden>·</span>
         <a data-version-badge href="https://github.com/bxiefr/Mi-Box-Debloater/releases/latest" target="_blank" rel="noopener" hidden></a>
-        <span class="xmas-greet" data-i18n="xmas_greet">Happy New Year 2027</span>
+        <span class="xmas-sep" aria-hidden="true">·</span>
+        <span class="xmas-greet" data-i18n="xmas_greet">Happy New Year</span>
       </div>
 
-      <h1 data-i18n="h1">Get the junk off your Mi Box.</h1>
+      <div class="hero__headline">
+        <h1 data-i18n="h1">Get the junk off your Mi Box.</h1>
+        <div class="hero__box" aria-hidden="true"><img src="box.png" width="960" height="800" alt="" decoding="async" fetchpriority="high"></div>
+      </div>
       <p class="hero__sub" data-i18n="sub">Remove or freeze Mi TV+, Mi Music, analytics services and other preinstalled apps in minutes. Includes presets, JSON profiles, live RAM stats, a built-in remote control, PNG screenshots, and automatic backups.</p>
 
       <div class="dl-dock">
@@ -1395,24 +1357,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
         </div>
 
         <p class="hero__fine" id="hero-fine"></p>
-      </div>
-
-      <div class="stage-card">
-        <figure class="box-showcase">
-          <div class="box-showcase__glow" aria-hidden="true"></div>
-          <img
-            src="box.png"
-            alt="Xiaomi Mi Box S 2nd Gen"
-            data-i18n-alt="box_alt"
-            class="box-showcase__img"
-            loading="eager"
-            decoding="async"
-          >
-          <figcaption class="box-showcase__caption">
-            <span class="box-chip">Xiaomi Mi Box S 2nd Gen · Google TV</span>
-            <span class="box-chip">Non-root ADB · Wi-Fi</span>
-          </figcaption>
-        </figure>
       </div>
 
       <div class="spec-strip">
@@ -1780,6 +1724,7 @@ adb shell pm enable --user 0 &lt;package&gt;</code>
             <tbody id="preset-body"></tbody>
           </table>
         </div>
+        <p class="preset-note" id="preset-note"></p>
       </details>
 
       <h3 class="sub-h" id="contribute" data-i18n="ct_h">Found a package we missed?</h3>
@@ -2071,7 +2016,7 @@ const T = {
     theme_toggle: "Toggle light/dark theme",
     xmas_leds: "LEDs",
     xmas_snow: "Snow",
-    xmas_greet: "Happy New Year 2027",
+    xmas_greet: "Happy New Year",
     tag_new: "New",
     h1: "Get the junk off your Mi Box.",
     sub: "Remove or freeze Mi TV+, Mi Music, analytics services and other preinstalled apps over your network, with no root and no cables. Presets, JSON profiles, leftover cleanup, a built-in remote, PNG screenshots and a JSON backup after every run.",
@@ -2201,6 +2146,7 @@ const T = {
     ct_s3: "Prefer a pull request? Add a line to src/data.rs and run cargo test.",
     ct_b1: "Open an issue",
     ct_b2: "Edit data.rs",
+    pr_note: "{n} more packages are in no preset and are never selected automatically. Tick them by hand in the app if you want them gone.",
     q8: "Is it safe? Could it brick my box?",
     a8: "Removal only affects the current user (pm uninstall -k --user 0), the launcher, settings, Play Services and other core packages are protected, and a factory reset brings every system app back. Start with the Light preset and Dry-run if you want to be careful. As with any ADB tool, you use it at your own risk.",
     q9: "Where does it save my files?",
@@ -2217,7 +2163,7 @@ const T = {
     theme_toggle: "Açık/koyu temayı değiştir",
     xmas_leds: "LED",
     xmas_snow: "Kar",
-    xmas_greet: "Mutlu Yıllar 2027",
+    xmas_greet: "Mutlu yıllar",
     tag_new: "Yeni",
     h1: "Mi Box'ındaki gereksizleri temizle.",
     sub: "Mi TV+, Mi Music, analitik servisleri ve diğer önceden yüklü uygulamaları ağ üzerinden kaldır ya da dondur. Root ve kablo gerekmez. Hazır setler, JSON profiller, kalıntı temizliği, dahili kumanda, PNG ekran görüntüsü ve her işlemden sonra JSON yedek bir arada.",
@@ -2347,6 +2293,7 @@ const T = {
     ct_s3: "Pull request mi tercih edersin? src/data.rs dosyasına bir satır ekle ve cargo test çalıştır.",
     ct_b1: "Issue aç",
     ct_b2: "data.rs'i düzenle",
+    pr_note: "{n} paket hiçbir sette yok ve kendiliğinden seçilmez. Kaldırmak istersen uygulamada elle işaretle.",
     q8: "Güvenli mi? Kutumu bozabilir mi?",
     a8: "Kaldırma yalnızca mevcut kullanıcıyı etkiler (pm uninstall -k --user 0), launcher, ayarlar, Play Hizmetleri ve diğer çekirdek paketler korunur, fabrika ayarlarına dönmek tüm sistem uygulamalarını geri getirir. Temkinli olmak istersen Hafif setle ve Deneme moduyla başla. Her ADB aracında olduğu gibi sorumluluk sana aittir.",
     q9: "Dosyalarımı nereye kaydeder?",
@@ -3070,7 +3017,11 @@ function renderPresets(){
   });
   $("#pm-l").textContent = t("pr_l"); $("#pm-t").textContent = t("pr_t"); $("#pm-m").textContent = t("pr_m");
   const body = $("#preset-body"); body.textContent = "";
-  state.packages.forEach(p => {
+  const inAny = p => presetHit.light(p) || presetHit.telemetry(p) || presetHit.max(p);
+  const manual = state.packages.filter(p => !inAny(p)).length;
+  const noteEl = $("#preset-note");
+  if (noteEl) noteEl.textContent = manual ? t("pr_note", { n: manual }) : "";
+  state.packages.filter(inAny).forEach(p => {
     const tr = document.createElement("tr");
     const a = document.createElement("td"); a.className = "pm-name";
     a.append(document.createTextNode(pkgDesc(p)));
@@ -3083,6 +3034,17 @@ function renderPresets(){
     body.appendChild(tr);
   });
 }
+
+function fitBox(){
+  const h1 = document.querySelector(".hero h1"), box = document.querySelector(".hero__box");
+  if (!h1 || !box) return;
+  const r = document.createRange(); r.selectNodeContents(h1);
+  const right = Math.max(...Array.from(r.getClientRects()).map(x => x.right));
+  box.style.setProperty("--shift", Math.max(0, h1.getBoundingClientRect().right - right).toFixed(1) + "px");
+}
+window.addEventListener("resize", fitBox);
+window.addEventListener("load", fitBox);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBox);
 
 function applyLang(lang){
   state.lang = T[lang] ? lang : "en";
@@ -3099,6 +3061,7 @@ function applyLang(lang){
   renderChips();
   renderPackages();
   renderPresets();
+  fitBox();
   renderTerminal();
   updateScreenshotUI();
   renderLive();
