@@ -731,6 +731,10 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   margin-top:clamp(26px,4vw,36px);
 }
 @media (min-width:960px){.split{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px}}
+.run-shot{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow-md);overflow:hidden}
+.run-shot a{display:block;background:#1b1b1b}
+.run-shot img{display:block;width:100%;height:auto}
+.run-shot figcaption{padding:11px 16px;font-size:12.5px;color:var(--ink-3);font-family:var(--mono);border-top:1px solid var(--line)}
 .term{
   background:var(--term);
   border:1px solid var(--term-line);
@@ -979,7 +983,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   display:block;margin-top:10px;padding:11px 14px;
   background:var(--term);border:1px solid var(--term-line);
   border-radius:var(--r-sm);
-  font-family:var(--mono);font-size:12.5px;color:#E5EBF5;overflow-x:auto;
+  font-family:var(--mono);font-size:12.5px;color:#E5EBF5;overflow-x:auto;white-space:pre;
 }
 .cmd-label{
   margin:14px 0 0;
@@ -1488,7 +1492,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
             <div class="card__icon card__icon--accent">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="12" height="4" rx="1"/><rect x="3" y="16" width="15" height="4" rx="1"/></svg>
             </div>
-            <span class="tag-new" data-i18n="tag_new">New</span>
           </div>
           <h3 data-i18n="fp_t">Presets &amp; JSON profiles</h3>
           <p data-i18n="fp_d">Pick Light, Telemetry, or Max Perf in one click. Save and reload custom package lists as mibox_profile_*.json with protection checks built in.</p>
@@ -1499,7 +1502,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
             <div class="card__icon card__icon--ice">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4.9 6.5l14.2 11M19.1 6.5L4.9 17.5"/></svg>
             </div>
-            <span class="tag-new" data-i18n="tag_new">New</span>
           </div>
           <h3 data-i18n="ff_t">Freeze or remove</h3>
           <p data-i18n="ff_d">Toggle Freeze mode to disable packages with pm disable-user instead of uninstalling. Frozen apps are tracked separately and restored via pm enable.</p>
@@ -1510,7 +1512,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
             <div class="card__icon">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><circle cx="12" cy="9" r="3"/><path d="M9 16h6M10 19h4"/></svg>
             </div>
-            <span class="tag-new" data-i18n="tag_new">New</span>
           </div>
           <h3 data-i18n="fr_t">Remote &amp; screenshots</h3>
           <p data-i18n="fr_d">Control D-pad, media, and volume keys, inject text safely, and capture lossless PNG screenshots via exec-out screencap -p.</p>
@@ -1521,7 +1522,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
             <div class="card__icon">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
             </div>
-            <span class="tag-new" data-i18n="tag_new">New</span>
           </div>
           <h3 data-i18n="fm_t">RAM, caches &amp; dexopt</h3>
           <p data-i18n="fm_d">Monitor model, Android version, /data free space, and real-time RAM usage from /proc/meminfo, and trim caches in one click.</p>
@@ -1532,7 +1532,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
             <div class="card__icon">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41L13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg>
             </div>
-            <span class="tag-new" data-i18n="tag_new">New</span>
           </div>
           <h3 data-i18n="fd_t">Devices, LAN scan &amp; quick restore</h3>
           <p data-i18n="fd_d">Save multiple devices with labels like "Living Room" in mibox_devices.json (reads legacy IP history automatically), plus a quick restore button in the top bar.</p>
@@ -1607,13 +1606,10 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
       <p class="lead" data-i18n="term_p">The desktop GUI pairs four clean tabs (Debloat, Restore, Package list, Remote) with a live ADB log showing every command result in real time.</p>
 
       <div class="split">
-        <div class="term" role="figure" aria-labelledby="term-cap">
-          <div class="term__bar" id="term-cap">
-            <div class="term__dots" aria-hidden="true"><i></i><i></i><i></i></div>
-            <span id="term-title">Mi-Box-Debloater.exe</span>
-          </div>
-          <pre id="term"></pre>
-        </div>
+        <figure class="run-shot">
+          <a href="ui-run.png" target="_blank" rel="noopener"><img src="ui-run.png" width="980" height="740" loading="lazy" decoding="async" data-i18n-alt="run_alt" alt="Mi Box Debloater log panel after a run"></a>
+          <figcaption data-i18n="run_cap">The live log after a Light preset run, captured from the app against a simulated device.</figcaption>
+        </figure>
 
         <div class="cli-card">
           <h3 data-i18n="cli_h">Build from source</h3>
@@ -1631,10 +1627,10 @@ cargo run --release</code>
       <div class="shotblock">
         <div class="shot-card">
           <div class="shot-card__bar">
-            <span id="shot-title" data-i18n="shot_h">A real run on a Mi Box</span>
+            <span id="shot-title" data-i18n="shot_h">The app in action</span>
             <span class="shot-card__meta">
-              <span id="shot-file">docs/screenshot1.png</span>
-              <span class="shot-counter" id="shot-counter">1 / 3</span>
+              <span id="shot-file">docs/ui-debloat.png</span>
+              <span class="shot-counter" id="shot-counter">1 / 4</span>
             </span>
           </div>
           <div class="shot-carousel" id="shot-carousel" tabindex="0" role="region" aria-roledescription="carousel" aria-labelledby="shot-title">
@@ -1806,9 +1802,10 @@ const BULB_COLORS = ["#FF4D6D", "#10E88F", "#FFD166", "#38BDF8", "#FF8C42"];
 
 /* GitHub deposundaki docs/ ekran görüntüleri (screenshot3.png dahil). Dosya adları farklıysa burayı güncelleyebilirsin. */
 const SCREENSHOTS = [
-  { file: "docs/screenshot1.png", w: 1624, h: 592 },
-  { file: "docs/screenshot2.png" },
-  { file: "docs/screenshot3.png" }
+  { file: "docs/ui-debloat.png", src: "ui-debloat.png", w: 980, h: 740 },
+  { file: "docs/ui-run.png", src: "ui-run.png", w: 980, h: 740 },
+  { file: "docs/ui-leftovers.png", src: "ui-leftovers.png", w: 980, h: 740 },
+  { file: "docs/ui-remote.png", src: "ui-remote.png", w: 980, h: 740 }
 ];
 
 /* Çeviri sözlüğü — src/data.rs içinde yeni bir paket eklersen burada olmasa bile display_name() otomatik gösterilir. */
@@ -2068,12 +2065,12 @@ const T = {
     f6_t: "Package list & contributing", f6_d: "Search by package ID or name, filter by Safe or Optional and reveal packages that aren't on your box. Export the full list to a text file, or copy the packages the tool doesn't know yet, ready for a GitHub issue.",
     cli_eye: "Live log",
     term_h: "Transparent output",
-    term_p: "The desktop app has four tabs (Debloat, Restore, Package list, Remote) and a live log that shows every ADB result as it happens. The sample below shows what a run looks like.",
+    term_p: "The desktop app has four tabs (Debloat, Restore, Package list, Remote) and a live log that shows every ADB result as it happens.",
     cli_h: "Build from source",
     cli_p: "Prefer to compile it yourself? A recent stable Rust toolchain is all you need.",
     copy: "Copy", copied: "Copied",
-    shot_h: "A real run on a Mi Box",
-    shot_alt_n: "Screenshot {n} of Mi Box Debloater running on a Mi Box",
+    shot_h: "The app in action (simulated device)",
+    shot_alt_n: "Mi Box Debloater screenshot {n}",
     shot_prev: "Previous screenshot",
     shot_next: "Next screenshot",
     shot_dots_lbl: "Choose screenshot",
@@ -2146,6 +2143,8 @@ const T = {
     ct_b1: "Open an issue",
     ct_b2: "Edit data.rs",
     pr_note: "{n} more packages are in no preset and are never selected automatically. Tick them by hand in the app if you want them gone.",
+    run_alt: "Mi Box Debloater log panel after a run",
+    run_cap: "The live log after a Light preset run, captured from the app against a simulated device.",
     q8: "Is it safe? Could it brick my box?",
     a8: "Removal only affects the current user (pm uninstall -k --user 0), the launcher, settings, Play Services and other core packages are protected, and a factory reset brings every system app back. Start with the Light preset and Dry-run if you want to be careful. As with any ADB tool, you use it at your own risk.",
     q9: "Where does it save my files?",
@@ -2215,11 +2214,11 @@ const T = {
     f6_t: "Paket listesi ve katkı", f6_d: "Paket kimliği veya adıyla ara, Güvenli ya da İsteğe bağlı diye filtrele, kutuda olmayan paketleri de göster. Tüm listeyi metin dosyasına aktar ya da aracın henüz bilmediği paketleri GitHub issue'suna yapıştırmak üzere kopyala.",
     cli_eye: "Canlı log",
     term_h: "Şeffaf çıktı",
-    term_p: "Masaüstü uygulamasında dört sekme (Temizle, Geri yükle, Paket listesi, Kumanda) ve her ADB sonucunu anında gösteren canlı bir log paneli var. Aşağıdaki örnek, bir çalıştırmanın nasıl göründüğünü gösterir.",
+    term_p: "Masaüstü uygulamasında dört sekme (Temizle, Geri yükle, Paket listesi, Kumanda) ve her ADB sonucunu anında gösteren canlı bir log paneli var.",
     cli_h: "Kaynaktan derle",
     cli_p: "Kendin derlemek mi istiyorsun? Güncel bir stable Rust araç zinciri yeterli.",
     copy: "Kopyala", copied: "Kopyalandı",
-    shot_h: "Gerçek bir Mi Box'ta çalışması",
+    shot_h: "Uygulamadan görüntüler (simüle cihaz)",
     shot_alt_n: "Mi Box Debloater uygulama ekran görüntüsü {n}",
     shot_prev: "Önceki ekran görüntüsü",
     shot_next: "Sonraki ekran görüntüsü",
@@ -2293,6 +2292,8 @@ const T = {
     ct_b1: "Issue aç",
     ct_b2: "data.rs'i düzenle",
     pr_note: "{n} paket hiçbir sette yok ve kendiliğinden seçilmez. Kaldırmak istersen uygulamada elle işaretle.",
+    run_alt: "Bir çalıştırma sonrası Mi Box Debloater log paneli",
+    run_cap: "Hafif set çalıştırıldıktan sonra canlı log, simüle edilmiş bir cihaza karşı uygulamadan alındı.",
     q8: "Güvenli mi? Kutumu bozabilir mi?",
     a8: "Kaldırma yalnızca mevcut kullanıcıyı etkiler (pm uninstall -k --user 0), launcher, ayarlar, Play Hizmetleri ve diğer çekirdek paketler korunur, fabrika ayarlarına dönmek tüm sistem uygulamalarını geri getirir. Temkinli olmak istersen Hafif setle ve Deneme moduyla başla. Her ADB aracında olduğu gibi sorumluluk sana aittir.",
     q9: "Dosyalarımı nereye kaydeder?",
@@ -2524,7 +2525,7 @@ function renderScreenshots(){
 
   SCREENSHOTS.forEach((item, idx) => {
     const blobUrl = "https://github.com/" + REPO + "/blob/" + branch + "/" + item.file;
-    const rawUrl = blobUrl + "?raw=true";
+    const rawUrl = item.src || (blobUrl + "?raw=true");
 
     const slide = document.createElement("figure");
     slide.className = "shot-slide" + (idx === state.shotIndex ? " is-active" : "");
@@ -2670,7 +2671,7 @@ const snow = (() => {
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const target = Math.max(28, Math.min(82, Math.floor(w / 18)));
+    const target = Math.max(16, Math.min(44, Math.floor(w / 32)));
     while (flakes.length < target){
       flakes.push({
         x: Math.random() * w,
@@ -2679,7 +2680,7 @@ const snow = (() => {
         vy: 0.45 + Math.random() * 1.1,
         vx: (Math.random() - 0.5) * 0.45,
         phase: Math.random() * Math.PI * 2,
-        a: 0.35 + Math.random() * 0.55
+        a: 0.25 + Math.random() * 0.35
       });
     }
     if (flakes.length > target) flakes.length = target;
@@ -2823,9 +2824,6 @@ function renderOS(){
   const metaText = verParts.join(" · ");
   $$("[data-version]").forEach(el => { el.textContent = metaText; });
 
-  $("#term-title").textContent = state.os === "windows"
-    ? "Mi-Box-Debloater.exe"
-    : (state.os === "macos" ? "Mi-Box-Debloater — macOS" : "Mi-Box-Debloater — Linux");
 }
 
 function getCategoryList(){
@@ -2935,6 +2933,7 @@ function renderPackages(){
 }
 
 function renderTerminal(){
+  if (!$("#term")) return;
   const ver = state.version ? state.version.replace(/^v/i, "") : "1.1.0";
   const port = state.adbPort || 5555;
   const safeSamples = state.packages.filter(p => !p.optional).slice(0, 3);
