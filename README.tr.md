@@ -1,14 +1,14 @@
 <div align="center">
 
-<img width="512" height="512" alt="logo" src="https://github.com/user-attachments/assets/df5cbc5c-ae15-4703-9751-b50fcd97082a" />
+<img width="300" height="300" alt="logo" src="https://github.com/user-attachments/assets/df5cbc5c-ae15-4703-9751-b50fcd97082a" />
 
 # Mi Box Debloater
 
-**Debloater & optimizer for Xiaomi Mi Box / Android TV, with a simple desktop GUI. Rust + egui, single binary.**
+**Xiaomi Mi Box / Android TV için sade masaüstü arayüzlü temizleyici ve optimize edici. Rust + egui, tek çalıştırılabilir dosya.**
 
-[![Release](https://img.shields.io/github/v/release/bxiefr/Mi-Box-Debloater?logo=github&color=2ea44f)](https://github.com/bxiefr/Mi-Box-Debloater/releases/latest)
-[![Build](https://img.shields.io/github/actions/workflow/status/bxiefr/Mi-Box-Debloater/build.yml?logo=githubactions&logoColor=white&label=build)](https://github.com/bxiefr/Mi-Box-Debloater/actions/workflows/build.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Sürüm](https://img.shields.io/github/v/release/bxiefr/Mi-Box-Debloater?logo=github&color=2ea44f&label=s%C3%BCr%C3%BCm)](https://github.com/bxiefr/Mi-Box-Debloater/releases/latest)
+[![Derleme](https://img.shields.io/github/actions/workflow/status/bxiefr/Mi-Box-Debloater/build.yml?logo=githubactions&logoColor=white&label=derleme)](https://github.com/bxiefr/Mi-Box-Debloater/actions/workflows/build.yml)
+[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-blue)](LICENSE)
 [![Rust](https://img.shields.io/badge/rust-2024-orange?logo=rust)](https://www.rust-lang.org/)
 
 [English](README.md) · **Türkçe**
@@ -17,7 +17,18 @@
 
 <br>
 
-<img src="docs/box.png" alt="Xiaomi Mi Box" width="320">
+<p align="center">
+  <img src="docs/box1.png" alt="Xiaomi Mi Box 1 (temsili)" height="90">
+  &nbsp;&nbsp;
+  <img src="docs/box2.png" alt="Xiaomi Mi Box 2 (temsili)" height="90">
+  &nbsp;&nbsp;
+  <img src="docs/box3.png" alt="Xiaomi Mi Box 3 (temsili)" height="90">
+  &nbsp;&nbsp;
+  <img src="docs/stick1.png" alt="Xiaomi TV Stick 1 (temsili)" height="90">
+  &nbsp;&nbsp;
+  <img src="docs/stick2.png" alt="Xiaomi TV Stick 2 (temsili)" height="90">
+</p>
+<p align="center"><sub>Temsili cihaz görselleri.</sub></p>
 
 </div>
 
@@ -37,24 +48,24 @@ Mi Box, istemediğin uygulamalarla gelir: Mi TV+, Mi Music, analitik servisleri,
 - **Kaldır veya Dondur.** Kaldır, mevcut kullanıcı için siler (`pm uninstall -k --user 0`). Dondur yalnızca uygulamayı devre dışı bırakır (`pm disable-user --user 0`) ve tamamen geri alınabilir.
 - **Hazır setler.** Hafif, Telemetri ve Maks. Perf tek tıkla mantıklı bir seçim yapar. İstersen paketleri kategorilere göre elle de işaretleyebilirsin (Güvenli / İsteğe bağlı etiketiyle).
 - **JSON profiller.** Seçimini `mibox_profile_*.json` olarak kaydet, başka bir kutuya yükle. Korumalı paketler yüklenirken süzülür.
-- **Yedekleme ve geri yükleme.** JSON yedeği kaldırılan ve dondurulan paketleri ayrı ayrı, animasyon hızlarıyla birlikte saklar. Her işlemden hemen sonra (iptal etsen bile) yazılır, üst bardaki **Hızlı geri yükle** son işlemi geri alır.
+- **Yedekleme ve geri yükleme.** JSON yedeği kaldırılan ve dondurulan paketleri ayrı ayrı, animasyon hızlarıyla birlikte saklar. Her işlemden hemen sonra (iptal etsen bile) yazılır, üst çubuktaki **Hızlı geri yükle** son işlemi geri alır.
 - **Kalıntı temizliği.** Kaldırmadan sonra uygulama `/sdcard/Download` içindeki `.apk`, `.apkm`, `.xapk`, `.tmp` ve `.log` dosyalarını, ayrıca kaldırılan paketlerin `Android/data`, `obb` ve `media` klasörlerini tarar. Neyin silineceğini sen seçersin, her yol önce bir izin listesinden geçer.
-- **Güvenlik ağı.** Korumalı paketler (launcher, ayarlar, Play Hizmetleri, `com.droidlogic*` ve fazlası) asla kaldırılamaz. Deneme modu, onay penceresi ve iptal düğmesi var.
+- **Güvenlik ağı.** Korumalı paketler (ana ekran / launcher, ayarlar, Play Hizmetleri, `com.droidlogic*` ve fazlası) asla kaldırılamaz. Deneme modu, onay penceresi ve iptal düğmesi var.
 - **Cihazlar.** Birden fazla kutuyu etiketle `mibox_devices.json` dosyasına kaydet, **Ağda ara** ile bul (/24 ağında 5555 portunda ADB arar).
 - **Cihaz bilgisi ve ayar.** Model, Android sürümü, boş `/data`, canlı RAM, önbellek temizleme, animasyon hızı (0.0x / 0.5x / 1.0x), isteğe bağlı dexopt ve sonda yeniden başlatma.
 - **Kumanda sekmesi.** Yön tuşları, sistem ve medya tuşları, metin gönderme ve PNG ekran görüntüsü (`mibox_screenshot_*.png`).
-- **Paket listesi.** Arama, Güvenli / İsteğe bağlı filtresi, cihazda olmayan paketleri gösterme, metin dosyasına aktarma ve bilinmeyen paketleri GitHub issue'su için kopyalama.
+- **Paket listesi.** Arama, Güvenli / İsteğe bağlı filtresi, cihazda olmayan paketleri gösterme, metin dosyasına aktarma ve bilinmeyen paketleri GitHub sorun kaydı (issue) için kopyalama.
 - **Güncelleme kontrolü.** Yeni sürüm çıkınca uygulama haber verir.
-- **Canlı log** paneli, ayrıca `mibox_debloater.log` dosyasına yazılır. Türkçe ve İngilizce arayüz, [Project Fluent](https://projectfluent.org/) ile.
+- **Canlı günlük (log)** paneli, ayrıca `mibox_debloater.log` dosyasına yazılır. Türkçe ve İngilizce arayüz, [Project Fluent](https://projectfluent.org/) ile.
 
 ## Hızlı başlangıç
 
 1. **Mi Box'ta hata ayıklamayı aç:** Ayarlar, Cihaz Tercihleri, Hakkında, *Derleme*'ye 7 kez bas. Sonra Geliştirici seçenekleri'nden **Ağ hata ayıklama**'yı aç.
 2. Ağ ayarlarından **Mi Box IP adresini** bul (ya da uygulamadaki **Ağda ara**'yı kullan).
 3. [Son sürümden](https://github.com/bxiefr/Mi-Box-Debloater/releases/latest) sistemine uygun dosyayı indir ve aynı ağdaki bir bilgisayarda çalıştır. Sürüm arşivleri ADB'yi (`platform-tools`) içerir, ayrıca bir şey kurmana gerek yok. `platform-tools` klasörünü uygulamanın yanında tut.
-   - Windows: `Mi-Box-Debloater-vX.Y.Z-windows-x64.zip`
-   - Linux: `...-linux-x64.tar.gz`
-   - macOS (Apple silicon): `...-macos-arm64.tar.gz`
+  - Windows: `Mi-Box-Debloater-vX.Y.Z-windows-x64.zip`
+  - Linux: `...-linux-x64.tar.gz`
+  - macOS (Apple Silicon): `...-macos-arm64.tar.gz`
 4. IP'yi gir, **Bağlan**'a bas ve ilk seferde TV'deki hata ayıklama isteğini onayla.
 5. Bir hazır set ya da kendi seçimini yap, sonra **Debloat**'a bas.
 
@@ -68,11 +79,11 @@ Her şey uygulamayı başlattığın klasöre yazılır: `mibox_backup_*.json`, 
 
 ## Çeviriler
 
-Arayüz metinleri ve site metinleri tek yerde durur: `docs/i18n/en.ftl` ve `docs/i18n/tr.ftl` (Fluent biçimi). `ui-*` mesajları uygulamaya gömülür, `site-*` mesajlarını site yükler, site metinleri `{ ui-restore }` gibi referanslarla uygulama etiketlerini yeniden kullanabilir. Siteyi yerelde denemek için `python3 -m http.server -d docs` çalıştır (sayfa `.ftl` dosyalarını fetch eder). Bir çeviriyi düzeltmek için `.ftl` dosyasını düzenlemen yeter. Yeni dil eklemek için `en.ftl` dosyasını `xx.ftl` olarak kopyala, değerleri çevir (anahtarlar aynı kalsın), `src/i18n.rs` içindeki `Lang`'a bir seçenek, `src/main.rs`'e bir düğme ve `docs/index.html` içindeki `LANGS` listesine dil kodunu ekle. `cargo test` her dilde aynı anahtarların olduğunu ve uygulama ile sitede kullanılan her anahtarın var olduğunu denetler. Arapça ve CJK gibi Latin olmayan yazılar için egui'ye ayrıca font eklemek gerekir.
+Arayüz metinleri ve site metinleri tek yerde durur: `docs/i18n/en.ftl` ve `docs/i18n/tr.ftl` (Fluent biçimi). `ui-*` mesajları uygulamaya gömülür, `site-*` mesajlarını site yükler, site metinleri `{ ui-restore }` gibi referanslarla uygulama etiketlerini yeniden kullanabilir. Siteyi yerelde denemek için `python3 -m http.server -d docs` çalıştır (sayfa `.ftl` dosyalarını çeker). Bir çeviriyi düzeltmek için `.ftl` dosyasını düzenlemen yeter. Yeni dil eklemek için `en.ftl` dosyasını `xx.ftl` olarak kopyala, değerleri çevir (anahtarlar aynı kalsın), `src/i18n.rs` içindeki `Lang`'a bir seçenek, `src/main.rs`'e bir düğme ve `docs/index.html` içindeki `LANGS` listesine dil kodunu ekle. `cargo test` her dilde aynı anahtarların olduğunu ve uygulama ile sitede kullanılan her anahtarın var olduğunu denetler. Arapça ve CJK (Çince, Japonca, Korece) gibi Latin olmayan yazılar için egui'ye ayrıca yazı tipi eklemek gerekir.
 
 ## Paket önerisi
 
-Listede olmayan bir paket mi buldun? Paket listesi sekmesinde **Bilinmeyen paketleri kopyala**'yı kullan ve bir [issue](https://github.com/bxiefr/Mi-Box-Debloater/issues) olarak yapıştır. Paket tablosu `src/data.rs` içindedir.
+Listede olmayan bir paket mi buldun? Paket listesi sekmesinde **Bilinmeyen paketleri kopyala**'yı kullan ve yeni bir [sorun kaydı (issue)](https://github.com/bxiefr/Mi-Box-Debloater/issues) olarak yapıştır. Paket tablosu `src/data.rs` içindedir.
 
 ## Kaynaktan derleme
 
@@ -81,11 +92,11 @@ cargo run --release
 cargo test
 ```
 
-Güncel bir stable Rust araç zinciri gerekir. Linux'ta ayrıca X11/Wayland ve OpenGL kütüphaneleri, ve `PATH` üzerinde ya da çalıştırılabilir dosyanın yanındaki `platform-tools` klasöründe ADB gerekir.
+Güncel bir kararlı (stable) Rust araç zinciri gerekir. Linux'ta ayrıca X11/Wayland, OpenGL kütüphaneleri ve `PATH` üzerinde ya da çalıştırılabilir dosyanın yanındaki `platform-tools` klasöründe ADB gerekir.
 
 ## Sürümler
 
-`v1.2.0` gibi bir etiket gönderince GitHub Actions iş akışı clippy ve testleri çalıştırır, `platform-tools` dahil Windows, Linux ve macOS (Apple silicon) için derler ve sürüm yayınlar. Actions sekmesinden elle de başlatılabilir.
+`v1.2.0` gibi bir etiket gönderince GitHub Actions iş akışı clippy ve testleri çalıştırır, `platform-tools` dahil Windows, Linux ve macOS (Apple Silicon) için derler ve sürüm yayınlar. Actions (İşlemler) sekmesinden elle de başlatılabilir.
 
 ## Lisans
 
