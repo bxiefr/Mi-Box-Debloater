@@ -1,4 +1,8 @@
-//! UI localization powered by Project Fluent (`.ftl` files in `i18n/`).
+//! UI localization powered by Project Fluent (`.ftl` files in `docs/i18n/`).
+//!
+//! The same files feed the website (`docs/index.html`): `ui-*` messages belong to
+//! the app, `site-*` messages to the site, and site copy can reference app labels
+//! (`{ ui-restore }`) so a renamed button is renamed everywhere.
 //!
 //! Adding a language: drop a new `xx.ftl` next to `en.ftl`/`tr.ftl`, add a
 //! variant to [`Lang`] and register it in [`Lang::all`] / `source()`.
@@ -11,8 +15,8 @@ use fluent_bundle::concurrent::FluentBundle;
 use fluent_bundle::{FluentArgs, FluentResource, FluentValue};
 use unic_langid::LanguageIdentifier;
 
-const EN_FTL: &str = include_str!("../i18n/en.ftl");
-const TR_FTL: &str = include_str!("../i18n/tr.ftl");
+const EN_FTL: &str = include_str!("../docs/i18n/en.ftl");
+const TR_FTL: &str = include_str!("../docs/i18n/tr.ftl");
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Lang {
@@ -53,7 +57,8 @@ fn build(lang: &str, src: &'static str) -> Catalog {
     let _ = bundle.add_resource(resource);
 
     let mut plain = HashMap::new();
-    for id in message_ids(src) {
+    // Only app strings are pre-formatted; `site-*` messages are for the website.
+    for id in message_ids(src).into_iter().filter(|id| id.starts_with("ui-")) {
         let Some(msg) = bundle.get_message(id) else { continue };
         let Some(pattern) = msg.value() else { continue };
         let mut errors = vec![];
@@ -155,5 +160,45 @@ mod tests {
             }
         }
         assert!(checked > 100, "expected to check many keys, got {checked}");
+    }
+
+    #[test]
+    fn site_keys_used_in_html_exist() {
+        let html = include_str!("../docs/index.html");
+        let known = message_ids(EN_FTL);
+        let mut keys: Vec<String> = Vec::new();
+        let mut push = |key: &str| {
+            if !key.is_empty() && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+                keys.push(format!("site-{}", key.replace('_', "-")));
+            }
+        };
+        for attr in ["data-i18n=\"", "data-i18n-alt=\"", "data-i18n-title=\"", "data-i18n-aria=\""] {
+            for part in html.split(attr).skip(1) {
+                push(part.split('"').next().unwrap_or(""));
+            }
+        }
+        // JS calls `t("key"...)`, but not `createElement("x")` or similar.
+        for (i, _) in html.match_indices("t(\"") {
+            let prev = html[..i].chars().next_back().unwrap_or(' ');
+            if prev.is_ascii_alphanumeric() || prev == '_' || prev == '.' || prev == '$' {
+                continue;
+            }
+            push(html[i + 3..].split('"').next().unwrap_or(""));
+        }
+        assert!(keys.len() > 100, "expected many site keys, got {}", keys.len());
+        for key in keys {
+            assert!(known.contains(&key.as_str()), "`{key}` is used in docs/index.html but missing from en.ftl");
+        }
+    }
+
+    #[test]
+    fn site_messages_resolve_in_both_languages() {
+        // References to app labels and variables must format without errors.
+        for lang in [Lang::En, Lang::Tr] {
+            let s = lang.tf("site-pr-count", &[("n", 5.into())]);
+            assert!(s.contains('5'), "{s}");
+            let s = lang.tf("site-term-p", &[]);
+            assert!(!s.contains("{ ui-") && !s.contains("[missing"), "{s}");
+        }
     }
 }

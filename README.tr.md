@@ -68,7 +68,7 @@ Her şey uygulamayı başlattığın klasöre yazılır: `mibox_backup_*.json`, 
 
 ## Çeviriler
 
-Arayüz metinleri `i18n/en.ftl` ve `i18n/tr.ftl` dosyalarında (Fluent biçimi) durur ve binary'nin içine gömülür. Bir çeviriyi düzeltmek için `.ftl` dosyasını düzenlemen yeter. Yeni dil eklemek için `en.ftl` dosyasını `xx.ftl` olarak kopyala, değerleri çevir (anahtarlar aynı kalsın), `src/i18n.rs` içindeki `Lang`'a bir seçenek, `src/main.rs`'e bir düğme ekle. `cargo test` her dilde aynı anahtarların olduğunu ve koddaki her anahtarın var olduğunu denetler. Arapça ve CJK gibi Latin olmayan yazılar için egui'ye ayrıca font eklemek gerekir.
+Arayüz metinleri ve site metinleri tek yerde durur: `docs/i18n/en.ftl` ve `docs/i18n/tr.ftl` (Fluent biçimi). `ui-*` mesajları uygulamaya gömülür, `site-*` mesajlarını site yükler, site metinleri `{ ui-restore }` gibi referanslarla uygulama etiketlerini yeniden kullanabilir. Siteyi yerelde denemek için `python3 -m http.server -d docs` çalıştır (sayfa `.ftl` dosyalarını fetch eder). Bir çeviriyi düzeltmek için `.ftl` dosyasını düzenlemen yeter. Yeni dil eklemek için `en.ftl` dosyasını `xx.ftl` olarak kopyala, değerleri çevir (anahtarlar aynı kalsın), `src/i18n.rs` içindeki `Lang`'a bir seçenek, `src/main.rs`'e bir düğme ve `docs/index.html` içindeki `LANGS` listesine dil kodunu ekle. `cargo test` her dilde aynı anahtarların olduğunu ve uygulama ile sitede kullanılan her anahtarın var olduğunu denetler. Arapça ve CJK gibi Latin olmayan yazılar için egui'ye ayrıca font eklemek gerekir.
 
 ## Paket önerisi
 
