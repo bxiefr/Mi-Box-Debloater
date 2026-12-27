@@ -45,7 +45,7 @@ Mi Box ships with apps you never asked for: Mi TV+, Mi Music, analytics services
 - **Remote tab.** D-Pad, system and media keys, text input and PNG screenshots (`mibox_screenshot_*.png`).
 - **Package list.** Search, Safe / Optional filter, show packages that are not on the device, export to a text file, and copy unknown packages for a GitHub issue.
 - **Update check.** The app tells you when a newer release is available.
-- **Live log** panel, also written to `mibox_debloater.log`. Turkish and English interface.
+- **Live log** panel, also written to `mibox_debloater.log`. Turkish and English interface, powered by [Project Fluent](https://projectfluent.org/).
 
 ## Quick start
 
@@ -65,6 +65,10 @@ Packages are removed for the current user only, the APK stays on the system part
 ## Where files are saved
 
 Everything is written to the folder you launch the app from: `mibox_backup_*.json`, `mibox_profile_*.json`, `mibox_screenshot_*.png`, `mibox_packages_*.txt`, `mibox_devices.json` and `mibox_debloater.log`.
+
+## Translations
+
+UI text lives in `i18n/en.ftl` and `i18n/tr.ftl` (Fluent format), compiled into the binary. To fix a translation, edit the `.ftl` file. To add a language, copy `en.ftl` to `xx.ftl`, translate the values (keep the keys), add a variant to `Lang` in `src/i18n.rs` and a button entry in `src/main.rs`. `cargo test` checks that every language has the same keys and that every key used in the code exists. Non-Latin scripts (Arabic, CJK) also need a font added to egui.
 
 ## Contributing packages
 

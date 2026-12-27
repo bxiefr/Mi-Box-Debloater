@@ -45,7 +45,7 @@ Mi Box, istemediğin uygulamalarla gelir: Mi TV+, Mi Music, analitik servisleri,
 - **Kumanda sekmesi.** Yön tuşları, sistem ve medya tuşları, metin gönderme ve PNG ekran görüntüsü (`mibox_screenshot_*.png`).
 - **Paket listesi.** Arama, Güvenli / İsteğe bağlı filtresi, cihazda olmayan paketleri gösterme, metin dosyasına aktarma ve bilinmeyen paketleri GitHub issue'su için kopyalama.
 - **Güncelleme kontrolü.** Yeni sürüm çıkınca uygulama haber verir.
-- **Canlı log** paneli, ayrıca `mibox_debloater.log` dosyasına yazılır. Türkçe ve İngilizce arayüz.
+- **Canlı log** paneli, ayrıca `mibox_debloater.log` dosyasına yazılır. Türkçe ve İngilizce arayüz, [Project Fluent](https://projectfluent.org/) ile.
 
 ## Hızlı başlangıç
 
@@ -65,6 +65,10 @@ Paketler yalnızca mevcut kullanıcı için kaldırılır, APK sistem bölümün
 ## Dosyalar nereye kaydedilir
 
 Her şey uygulamayı başlattığın klasöre yazılır: `mibox_backup_*.json`, `mibox_profile_*.json`, `mibox_screenshot_*.png`, `mibox_packages_*.txt`, `mibox_devices.json` ve `mibox_debloater.log`.
+
+## Çeviriler
+
+Arayüz metinleri `i18n/en.ftl` ve `i18n/tr.ftl` dosyalarında (Fluent biçimi) durur ve binary'nin içine gömülür. Bir çeviriyi düzeltmek için `.ftl` dosyasını düzenlemen yeter. Yeni dil eklemek için `en.ftl` dosyasını `xx.ftl` olarak kopyala, değerleri çevir (anahtarlar aynı kalsın), `src/i18n.rs` içindeki `Lang`'a bir seçenek, `src/main.rs`'e bir düğme ekle. `cargo test` her dilde aynı anahtarların olduğunu ve koddaki her anahtarın var olduğunu denetler. Arapça ve CJK gibi Latin olmayan yazılar için egui'ye ayrıca font eklemek gerekir.
 
 ## Paket önerisi
 

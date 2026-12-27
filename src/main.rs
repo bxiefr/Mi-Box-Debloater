@@ -3,6 +3,7 @@
 mod adb;
 mod backup;
 mod data;
+mod i18n;
 mod leftovers;
 mod net;
 mod updater;
@@ -17,6 +18,7 @@ use std::time::{Duration, Instant};
 use eframe::egui::{self, Color32, RichText};
 
 use adb::Adb;
+use i18n::Lang;
 use data::{is_protected, matches_preset, Preset, Risk, PACKAGES};
 use leftovers::{LeftoverItem, LeftoverKind};
 use worker::{DebloatJob, JobKind, Level, Msg, Reporter, Scan};
@@ -24,12 +26,6 @@ use worker::{DebloatJob, JobKind, Level, Msg, Reporter, Scan};
 const IP_FILE: &str = "mibox_debloater.ip";
 const MAX_IP_HISTORY: usize = 10;
 const ICON_PNG: &[u8] = include_bytes!("../assets/mbd_256.png");
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Lang {
-    Tr,
-    En,
-}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tab {
@@ -142,15 +138,6 @@ struct App {
     backup_preview: Option<backup::Backup>,
 
     confirm: Option<Confirm>,
-}
-
-impl Lang {
-    fn t<'a>(self, tr: &'a str, en: &'a str) -> &'a str {
-        match self {
-            Lang::Tr => tr,
-            Lang::En => en,
-        }
-    }
 }
 
 fn format_kb(kb: f64) -> String {
@@ -297,8 +284,8 @@ impl App {
         app
     }
 
-    fn t<'a>(&self, tr: &'a str, en: &'a str) -> &'a str {
-        self.lang.t(tr, en)
+    fn t(&self, key: &str) -> &'static str {
+        self.lang.t(key)
     }
 
     fn is_busy(&self) -> bool {
@@ -358,10 +345,7 @@ impl App {
         self.lan_devices.clear();
         self.push_log(
             Level::Dim,
-            self.t(
-                "Yerel ağ taranıyor (port 5555)...",
-                "Scanning local network (port 5555)...",
-            ),
+            self.t("ui-scanning-local-network-port-5555"),
         );
         let tx = self.net_tx.clone();
         let ctx = ctx.clone();
@@ -396,10 +380,7 @@ impl App {
         self.scanning_leftovers = true;
         self.push_log(
             Level::Dim,
-            self.t(
-                "Kaldırma sonrası kalıntı dosyalar taranıyor...",
-                "Scanning for leftover files after uninstall...",
-            ),
+            self.t("ui-scanning-for-leftover-files-after"),
         );
         let tx = self.leftover_tx.clone();
         let ctx = ctx.clone();
@@ -452,7 +433,7 @@ impl App {
                 let Some(cmd) = leftovers::build_delete_cmd(&item, &removed_pkgs) else {
                     let _ = tx.send(LeftoverMsg::Log(
                         Level::Warn,
-                        format!("[{}] {}", lang.t("ATLANDI", "SKIPPED"), item.path),
+                        format!("[{}] {}", lang.t("ui-skipped"), item.path),
                     ));
                     ctx.request_repaint();
                     continue;
@@ -465,7 +446,7 @@ impl App {
                         Level::Ok,
                         format!(
                             "[{}] {} ({})",
-                            lang.t("TEMİZLENDİ", "CLEANED"),
+                            lang.t("ui-cleaned"),
                             item.path,
                             leftovers::format_size(item.size_bytes)
                         ),
@@ -474,16 +455,13 @@ impl App {
                     error_count += 1;
                     let detail = res.out.trim();
                     let msg = if detail.is_empty() {
-                        lang.t(
-                            "izin reddedildi veya hata oluştu",
-                            "permission denied or command failed",
-                        )
+                        lang.t("ui-permission-denied-or-command-faile")
                     } else {
                         detail
                     };
                     let _ = tx.send(LeftoverMsg::Log(
                         Level::Error,
-                        format!("[{}] {} — {}", lang.t("HATA", "ERROR"), item.path, msg),
+                        format!("[{}] {} — {}", lang.t("ui-error"), item.path, msg),
                     ));
                 }
                 ctx.request_repaint();
@@ -680,7 +658,7 @@ impl App {
                                     Level::Error,
                                     format!(
                                         "{} {e}",
-                                        lang.t("Güncelleme uygulanamadı:", "Failed to apply update:")
+                                        lang.t("ui-failed-to-apply-update")
                                     ),
                                 );
                             }
@@ -690,7 +668,7 @@ impl App {
                                 Level::Error,
                                 format!(
                                     "{} {e}",
-                                    lang.t("Güncelleme indirilemedi:", "Failed to download update:")
+                                    lang.t("ui-failed-to-download-update")
                                 ),
                             );
                         }
@@ -703,15 +681,12 @@ impl App {
                     if count == 0 {
                         self.push_log(
                             Level::Dim,
-                            lang.t(
-                                "Ağda 5555 portu açık cihaz bulunamadı.",
-                                "No device with port 5555 open found on LAN.",
-                            ),
+                            lang.t("ui-no-device-with-port-5555-open-foun"),
                         );
                     } else {
                         self.push_log(
                             Level::Ok,
-                            format!("{} {count}", lang.t("Bulunan cihaz sayısı:", "Devices found:")),
+                            format!("{} {count}", lang.t("ui-devices-found")),
                         );
                     }
                 }
@@ -730,14 +705,14 @@ impl App {
                     if items.is_empty() {
                         self.push_log(
                             Level::Dim,
-                            lang.t("Kalıntı dosya bulunamadı.", "No leftover files found."),
+                            lang.t("ui-no-leftover-files-found"),
                         );
                     } else {
                         self.push_log(
                             Level::Info,
                             format!(
                                 "{}: {}",
-                                lang.t("Kalıntı bulundu", "Leftovers found"),
+                                lang.t("ui-leftovers-found"),
                                 items.len()
                             ),
                         );
@@ -754,17 +729,14 @@ impl App {
                     error_count,
                 } => {
                     self.cleaning_leftovers = false;
-                    let summary = if lang == Lang::Tr {
-                        format!(
-                            "Kalıntı temizliği tamamlandı: {deleted_count} öğe temizlendi ({}), {error_count} hata.",
-                            leftovers::format_size(deleted_bytes)
-                        )
-                    } else {
-                        format!(
-                            "Leftover cleanup finished: {deleted_count} item(s) cleaned ({}), {error_count} error(s).",
-                            leftovers::format_size(deleted_bytes)
-                        )
-                    };
+                    let summary = lang.tf(
+                        "cleanup-done",
+                        &[
+                            ("count", deleted_count.into()),
+                            ("size", leftovers::format_size(deleted_bytes).into()),
+                            ("errors", error_count.into()),
+                        ],
+                    );
                     self.push_log(
                         if error_count > 0 { Level::Warn } else { Level::Ok },
                         summary,
@@ -804,19 +776,16 @@ impl App {
                         ui.add_enabled(
                             false,
                             egui::Button::new(
-                                RichText::new(self.t("İndiriliyor...", "Downloading..."))
+                                RichText::new(self.t("ui-downloading"))
                                     .color(Color32::YELLOW),
                             ),
                         );
                     } else {
                         let badge = format!("⬆ v{}", u.version);
                         let hover = if u.download_url.is_some() {
-                            self.t(
-                                "Tıkla: otomatik indir, güncelle ve yeniden başlat",
-                                "Click: download, update and restart automatically",
-                            )
+                            self.t("ui-click-download-update-and-restart")
                         } else {
-                            self.t("Yeni sürümü aç", "Open latest release")
+                            self.t("ui-open-latest-release")
                         };
                         if ui
                             .button(RichText::new(badge).color(Color32::from_rgb(90, 200, 120)))
@@ -832,7 +801,7 @@ impl App {
                         self.updating = true;
                         self.push_log(
                             Level::Info,
-                            self.t("Güncelleme indiriliyor...", "Downloading update..."),
+                            self.t("ui-downloading-update"),
                         );
                         let tx = self.net_tx.clone();
                         let ctx_bg = ctx.clone();
@@ -858,7 +827,7 @@ impl App {
             ui.horizontal_wrapped(|ui| {
                 let busy = self.is_busy();
                 let connected = self.serial.is_some();
-                ui.label(self.t("Mi Box IP:", "Mi Box IP:"));
+                ui.label(self.t("ui-mi-box-ip"));
                 let edit = ui.add_enabled(
                     !busy && !connected,
                     egui::TextEdit::singleline(&mut self.ip).hint_text("192.168.1.45").desired_width(140.0),
@@ -868,7 +837,7 @@ impl App {
                 if !connected && !self.devices.is_empty() {
                     let mut chosen: Option<backup::SavedDevice> = None;
                     egui::ComboBox::from_id_salt("ip_history")
-                        .selected_text(self.t("Geçmiş", "History"))
+                        .selected_text(self.t("ui-history"))
                         .width(120.0)
                         .show_ui(ui, |ui| {
                             for saved in &self.devices {
@@ -887,29 +856,29 @@ impl App {
                     let lang = self.lang;
                     ui.add(
                         egui::TextEdit::singleline(&mut self.device_label)
-                            .hint_text(lang.t("Etiket (ör. Salon)", "Label"))
+                            .hint_text(lang.t("ui-label"))
                             .desired_width(105.0),
                     );
-                    if ui.small_button(self.t("Kaydet", "Save")).clicked() && !self.ip.trim().is_empty() {
+                    if ui.small_button(self.t("ui-save")).clicked() && !self.ip.trim().is_empty() {
                         let ip = self.ip.clone();
                         self.record_ip(&ip, true);
-                        self.push_log(Level::Ok, self.t("Cihaz etiketi kaydedildi.", "Device label saved."));
+                        self.push_log(Level::Ok, self.t("ui-device-label-saved"));
                     }
                 }
 
                 if connected {
-                    if ui.add_enabled(!busy, egui::Button::new(self.t("Bağlantıyı kes", "Disconnect"))).clicked() {
+                    if ui.add_enabled(!busy, egui::Button::new(self.t("ui-disconnect"))).clicked() {
                         if let (Some(adb), Some(s)) = (&self.adb, &self.serial) {
                             adb.run(None, &["disconnect", s], Duration::from_secs(10));
                         }
-                        self.push_log(Level::Info, self.t("Bağlantı kesildi.", "Disconnected."));
+                        self.push_log(Level::Info, self.t("ui-disconnected"));
                         self.serial = None;
                         self.device_info = None;
                         self.scan = None;
                         self.pending_uninstall_check = None;
                         self.leftover_modal = None;
                     }
-                    if ui.add_enabled(!busy, egui::Button::new(self.t("Önbellek temizle", "Trim caches"))).clicked()
+                    if ui.add_enabled(!busy, egui::Button::new(self.t("ui-trim-caches"))).clicked()
                         && let (Some(adb), Some(serial)) = (self.adb.clone(), self.serial.clone())
                     {
                         self.begin(JobKind::Trim);
@@ -919,7 +888,7 @@ impl App {
                     }
                     if !self.backups.is_empty()
                         && ui
-                            .add_enabled(!busy, egui::Button::new(self.t("Son yedekten dön", "Quick restore")))
+                            .add_enabled(!busy, egui::Button::new(self.t("ui-quick-restore")))
                             .on_hover_text(
                                 self.backups[0]
                                     .file_name()
@@ -933,16 +902,16 @@ impl App {
                         self.confirm = Some(Confirm::Restore);
                     }
                 } else {
-                    if (ui.add_enabled(!busy && self.adb.is_some(), egui::Button::new(self.t("Bağlan", "Connect"))).clicked()
+                    if (ui.add_enabled(!busy && self.adb.is_some(), egui::Button::new(self.t("ui-connect"))).clicked()
                         || (enter && !busy))
                         && self.adb.is_some()
                     {
                         self.start_connect(&ctx);
                     }
                     let scan_label = if self.scanning_lan {
-                        self.t("Taranıyor...", "Scanning...")
+                        self.t("ui-scanning")
                     } else {
-                        self.t("Ağda ara", "Scan LAN")
+                        self.t("ui-scan-lan")
                     };
                     if ui
                         .add_enabled(!busy && !self.scanning_lan && self.adb.is_some(), egui::Button::new(scan_label))
@@ -952,9 +921,9 @@ impl App {
                     }
                 }
                 let (dot, text) = match (&self.serial, self.busy) {
-                    (_, Some(JobKind::Connect)) => (Color32::YELLOW, self.t("bağlanıyor...", "connecting...").to_string()),
-                    (Some(s), _) => (Color32::from_rgb(80, 200, 120), format!("{} {s}", self.t("bağlı:", "connected:"))),
-                    _ => (Color32::from_rgb(220, 80, 80), self.t("bağlı değil", "not connected").to_string()),
+                    (_, Some(JobKind::Connect)) => (Color32::YELLOW, self.t("ui-connecting").to_string()),
+                    (Some(s), _) => (Color32::from_rgb(80, 200, 120), format!("{} {s}", self.t("ui-connected"))),
+                    _ => (Color32::from_rgb(220, 80, 80), self.t("ui-not-connected").to_string()),
                 };
                 ui.label(RichText::new("●").color(dot));
                 ui.label(text);
@@ -965,10 +934,10 @@ impl App {
                     ui.label(
                         RichText::new(format!(
                             "{}: {}   |   Android: {}   |   {}: {}   |   RAM: {}",
-                            self.t("Model", "Model"),
+                            self.t("ui-model"),
                             info.model,
                             info.android,
-                            self.t("Boş alan (/data)", "Free (/data)"),
+                            self.t("ui-free-data"),
                             info.free_storage,
                             info.ram
                         ))
@@ -981,7 +950,7 @@ impl App {
             if self.serial.is_none() && !self.lan_devices.is_empty() {
                 let mut picked = None;
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(self.t("Bulunan:", "Found:")).weak().small());
+                    ui.label(RichText::new(self.t("ui-found")).weak().small());
                     for dev in &self.lan_devices {
                         if ui.small_button(dev).clicked() {
                             picked = Some(dev.clone());
@@ -1006,15 +975,15 @@ impl App {
             .show(root, |ui| {
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
-                    ui.strong(self.t("Log", "Log"));
+                    ui.strong(self.t("ui-log"));
                     ui.label(RichText::new(format!("({})", self.logs.len())).weak());
-                    let lbl = self.lang.t("otomatik kaydır", "auto-scroll");
+                    let lbl = self.lang.t("ui-auto-scroll");
                     ui.checkbox(&mut self.autoscroll, lbl);
-                    if ui.button(self.t("Kopyala", "Copy")).clicked() {
+                    if ui.button(self.t("ui-copy")).clicked() {
                         let all: Vec<String> = self.logs.iter().map(|l| format!("{} {}", l.time, l.text)).collect();
                         ctx.copy_text(all.join("\n"));
                     }
-                    if ui.button(self.t("Temizle", "Clear")).clicked() {
+                    if ui.button(self.t("ui-clear")).clicked() {
                         self.logs.clear();
                     }
                     ui.label(RichText::new(format!("-> {}", data::LOG_FILE)).weak());
@@ -1043,13 +1012,13 @@ impl App {
             ui.horizontal(|ui| {
                 ui.spinner();
                 let what = match job {
-                    JobKind::Connect => self.t("Bağlanılıyor", "Connecting"),
-                    JobKind::Scan => self.t("Taranıyor", "Scanning"),
-                    JobKind::Debloat => self.t("Temizleniyor", "Cleaning"),
-                    JobKind::Restore => self.t("Geri yükleniyor", "Restoring"),
-                    JobKind::Export => self.t("Dışa aktarılıyor", "Exporting"),
-                    JobKind::Trim => self.t("Önbellek temizleniyor", "Trimming caches"),
-                    JobKind::Screenshot => self.t("Ekran görüntüsü alınıyor", "Taking screenshot"),
+                    JobKind::Connect => self.t("ui-connecting-2"),
+                    JobKind::Scan => self.t("ui-scanning-2"),
+                    JobKind::Debloat => self.t("ui-cleaning"),
+                    JobKind::Restore => self.t("ui-restoring"),
+                    JobKind::Export => self.t("ui-exporting"),
+                    JobKind::Trim => self.t("ui-trimming-caches"),
+                    JobKind::Screenshot => self.t("ui-taking-screenshot"),
                 };
                 let secs = self.job_started.map_or(0, |s| s.elapsed().as_secs());
                 ui.label(format!("{what}... {:02}:{:02}", secs / 60, secs % 60));
@@ -1058,7 +1027,7 @@ impl App {
                     ui.add(egui::ProgressBar::new(frac).text(format!("{done}/{total}")).desired_width(220.0));
                 }
                 if matches!(job, JobKind::Debloat | JobKind::Restore)
-                    && ui.button(self.t("İptal", "Cancel")).clicked()
+                    && ui.button(self.t("ui-cancel")).clicked()
                 {
                     self.cancel.store(true, Ordering::Relaxed);
                 }
@@ -1068,9 +1037,9 @@ impl App {
             ui.horizontal(|ui| {
                 ui.spinner();
                 let what = if self.cleaning_leftovers {
-                    self.t("Kalıntılar temizleniyor", "Cleaning leftovers")
+                    self.t("ui-cleaning-leftovers")
                 } else {
-                    self.t("Kalıntılar taranıyor", "Scanning leftovers")
+                    self.t("ui-scanning-leftovers")
                 };
                 ui.label(format!("{what}..."));
             });
@@ -1099,43 +1068,43 @@ impl App {
         let idle = !self.is_busy();
 
         ui.horizontal_wrapped(|ui| {
-            if ui.add_enabled(connected && idle, egui::Button::new(self.t("Yeniden tara", "Rescan"))).clicked() {
+            if ui.add_enabled(connected && idle, egui::Button::new(self.t("ui-rescan"))).clicked() {
                 self.start_scan(ctx);
             }
             ui.separator();
-            if ui.button(self.t("Güvenlileri seç", "Select safe")).clicked()
+            if ui.button(self.t("ui-select-safe")).clicked()
                 && let Some(scan) = &self.scan
             {
                 for (i, e) in PACKAGES.iter().enumerate() {
                     self.selected[i] = e.risk == Risk::Safe && scan.installed.contains(e.pkg);
                 }
             }
-            if ui.button(self.t("Hepsini seç", "Select all")).clicked()
+            if ui.button(self.t("ui-select-all")).clicked()
                 && let Some(scan) = &self.scan
             {
                 for (i, e) in PACKAGES.iter().enumerate() {
                     self.selected[i] = scan.installed.contains(e.pkg);
                 }
             }
-            if ui.button(self.t("Hiçbiri", "None")).clicked() {
+            if ui.button(self.t("ui-none")).clicked() {
                 self.selected.iter_mut().for_each(|s| *s = false);
             }
             ui.separator();
-            if ui.button(self.t("Hafif", "Light")).clicked()
+            if ui.button(self.t("ui-light")).clicked()
                 && let Some(scan) = &self.scan
             {
                 for (i, e) in PACKAGES.iter().enumerate() {
                     self.selected[i] = matches_preset(e, Preset::Light) && scan.installed.contains(e.pkg);
                 }
             }
-            if ui.button(self.t("Telemetri", "Telemetry")).clicked()
+            if ui.button(self.t("ui-telemetry")).clicked()
                 && let Some(scan) = &self.scan
             {
                 for (i, e) in PACKAGES.iter().enumerate() {
                     self.selected[i] = matches_preset(e, Preset::Telemetry) && scan.installed.contains(e.pkg);
                 }
             }
-            if ui.button(self.t("Maks. Perf", "Max Perf")).clicked()
+            if ui.button(self.t("ui-max-perf")).clicked()
                 && let Some(scan) = &self.scan
             {
                 for (i, e) in PACKAGES.iter().enumerate() {
@@ -1143,7 +1112,7 @@ impl App {
                 }
             }
             ui.separator();
-            let lbl = self.lang.t("Yüklü olmayanları da göster", "Show packages not on the device");
+            let lbl = self.lang.t("ui-show-packages-not-on-the-device");
             ui.checkbox(&mut self.show_missing, lbl);
         });
 
@@ -1151,25 +1120,25 @@ impl App {
             let lang = self.lang;
             ui.add(
                 egui::TextEdit::singleline(&mut self.search_query)
-                    .hint_text(lang.t("Paket veya isim ara...", "Search package or name..."))
+                    .hint_text(lang.t("ui-search-package-or-name"))
                     .desired_width(210.0),
             );
             if !self.search_query.is_empty() && ui.small_button("×").clicked() {
                 self.search_query.clear();
             }
             ui.separator();
-            ui.label(RichText::new(lang.t("Filtre:", "Filter:")).weak().small());
-            ui.selectable_value(&mut self.risk_filter, RiskFilter::All, lang.t("Hepsi", "All"));
-            ui.selectable_value(&mut self.risk_filter, RiskFilter::Safe, lang.t("Sadece güvenli", "Safe only"));
-            ui.selectable_value(&mut self.risk_filter, RiskFilter::Optional, lang.t("İsteğe bağlı", "Optional"));
+            ui.label(RichText::new(lang.t("ui-filter")).weak().small());
+            ui.selectable_value(&mut self.risk_filter, RiskFilter::All, lang.t("ui-all"));
+            ui.selectable_value(&mut self.risk_filter, RiskFilter::Safe, lang.t("ui-safe-only"));
+            ui.selectable_value(&mut self.risk_filter, RiskFilter::Optional, lang.t("ui-optional"));
         });
 
         ui.add_space(2.0);
         let lang = self.lang;
         ui.horizontal_wrapped(|ui| {
-            ui.checkbox(&mut self.dry_run, lang.t("Deneme modu (hiçbir şey silme)", "Dry-run (change nothing)"));
-            ui.checkbox(&mut self.freeze_only, lang.t("Sadece dondur (kaldırma)", "Freeze only (disable)"));
-            ui.checkbox(&mut self.optimize, lang.t("Animasyonları hızlandır", "Speed up animations"));
+            ui.checkbox(&mut self.dry_run, lang.t("ui-dry-run-change-nothing"));
+            ui.checkbox(&mut self.freeze_only, lang.t("ui-freeze-only-disable"));
+            ui.checkbox(&mut self.optimize, lang.t("ui-speed-up-animations"));
             ui.add_enabled_ui(self.optimize, |ui| {
                 for preset in ["0.0", "0.5", "1.0"] {
                     let active = self.anim_scale.trim() == preset;
@@ -1178,19 +1147,16 @@ impl App {
                     }
                 }
                 ui.add(egui::TextEdit::singleline(&mut self.anim_scale).desired_width(36.0));
-                ui.checkbox(&mut self.dexopt, lang.t("Dexopt (10-30 dk)", "Dexopt (10-30 min)"));
+                ui.checkbox(&mut self.dexopt, lang.t("ui-dexopt-10-30-min"));
             });
-            ui.checkbox(&mut self.reboot, lang.t("Sonunda yeniden başlat", "Reboot afterwards"));
+            ui.checkbox(&mut self.reboot, lang.t("ui-reboot-afterwards"));
         });
         ui.separator();
 
         if self.scan.is_none() {
             ui.add_space(20.0);
             ui.vertical_centered(|ui| {
-                ui.label(RichText::new(self.t(
-                    "Paket listesi için önce cihaza bağlanın.",
-                    "Connect to the device first to see the package list.",
-                )).weak());
+                ui.label(RichText::new(self.t("ui-connect-to-the-device-first-to-see")).weak());
             });
             return;
         }
@@ -1200,13 +1166,13 @@ impl App {
         let mut load_profile_path: Option<PathBuf> = None;
         let mut refresh_profiles = false;
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(lang.t("Profil:", "Profile:")).weak().small());
+            ui.label(RichText::new(lang.t("ui-profile")).weak().small());
             ui.add(
                 egui::TextEdit::singleline(&mut self.profile_name)
-                    .hint_text(lang.t("Profil adı...", "Profile name..."))
+                    .hint_text(lang.t("ui-profile-name"))
                     .desired_width(130.0),
             );
-            if ui.button(lang.t("Kaydet", "Save")).clicked() {
+            if ui.button(lang.t("ui-save")).clicked() {
                 save_profile_now = true;
             }
             if !self.profiles.is_empty() {
@@ -1215,7 +1181,7 @@ impl App {
                     .and_then(|i| self.profiles.get(i))
                     .and_then(|p| p.file_name())
                     .and_then(|n| n.to_str())
-                    .unwrap_or_else(|| lang.t("Seç...", "Select..."))
+                    .unwrap_or_else(|| lang.t("ui-select"))
                     .to_string();
                 egui::ComboBox::from_id_salt("profile_select")
                     .selected_text(selected_label)
@@ -1229,13 +1195,13 @@ impl App {
                         }
                     });
                 if ui
-                    .add_enabled(self.selected_profile.is_some(), egui::Button::new(lang.t("Yükle", "Load")))
+                    .add_enabled(self.selected_profile.is_some(), egui::Button::new(lang.t("ui-load")))
                     .clicked()
                 {
                     load_profile_path = self.selected_profile.and_then(|i| self.profiles.get(i)).cloned();
                 }
             }
-            if ui.small_button("↻").on_hover_text(lang.t("Profilleri yenile", "Refresh profiles")).clicked() {
+            if ui.small_button("↻").on_hover_text(lang.t("ui-refresh-profiles")).clicked() {
                 refresh_profiles = true;
             }
         });
@@ -1246,7 +1212,7 @@ impl App {
         if save_profile_now {
             let name = self.profile_name.trim().to_string();
             if name.is_empty() {
-                self.push_log(Level::Warn, lang.t("Kaydetmek için profil adı girin.", "Enter a profile name to save."));
+                self.push_log(Level::Warn, lang.t("ui-enter-a-profile-name-to-save"));
             } else {
                 let pkgs: Vec<String> = PACKAGES
                     .iter()
@@ -1258,14 +1224,14 @@ impl App {
                     Ok(p) => {
                         self.push_log(
                             Level::Ok,
-                            format!("{} {}", lang.t("Profil kaydedildi:", "Profile saved:"), p.display()),
+                            format!("{} {}", lang.t("ui-profile-saved"), p.display()),
                         );
                         self.profiles = backup::list_profiles();
                         self.selected_profile = self.profiles.iter().position(|x| x == &p);
                     }
                     Err(e) => self.push_log(
                         Level::Error,
-                        format!("{} {e}", lang.t("Profil yazılamadı:", "Could not save profile:")),
+                        format!("{} {e}", lang.t("ui-could-not-save-profile")),
                     ),
                 }
             }
@@ -1298,14 +1264,14 @@ impl App {
                         Level::Ok,
                         format!(
                             "{}: {} ({matched} paket seçildi{extra})",
-                            lang.t("Profil yüklendi", "Profile loaded"),
+                            lang.t("ui-profile-loaded"),
                             prof.name
                         ),
                     );
                 }
                 Err(e) => self.push_log(
                     Level::Error,
-                    format!("{} {e}", lang.t("Profil okunamadı:", "Could not read profile:")),
+                    format!("{} {e}", lang.t("ui-could-not-read-profile")),
                 ),
             }
         }
@@ -1358,20 +1324,17 @@ impl App {
                                 }
                                 match e.risk {
                                     Risk::Safe => {
-                                        ui.label(RichText::new(self.t("güvenli", "safe")).color(Color32::from_rgb(90, 200, 120)).small());
+                                        ui.label(RichText::new(self.t("ui-safe")).color(Color32::from_rgb(90, 200, 120)).small());
                                     }
                                     Risk::Optional => {
-                                        ui.label(RichText::new(self.t("isteğe bağlı", "optional")).color(Color32::from_rgb(110, 160, 240)).small());
+                                        ui.label(RichText::new(self.t("ui-optional-2")).color(Color32::from_rgb(110, 160, 240)).small());
                                     }
                                 }
                                 if !installed {
-                                    ui.label(RichText::new(self.t("yüklü değil", "not installed")).weak().small());
+                                    ui.label(RichText::new(self.t("ui-not-installed")).weak().small());
                                 } else if user {
-                                    ui.label(RichText::new(self.t("sonradan yüklenmiş", "user-installed")).color(Color32::from_rgb(230, 190, 70)).small())
-                                        .on_hover_text(self.t(
-                                            "Yedekten geri gelmeyebilir; gerekirse Play Store'dan tekrar kurman gerekir.",
-                                            "Restore may not bring it back; you may need to reinstall it from the Play Store.",
-                                        ));
+                                    ui.label(RichText::new(self.t("ui-user-installed")).color(Color32::from_rgb(230, 190, 70)).small())
+                                        .on_hover_text(self.t("ui-restore-may-not-bring-it-back-you"));
                                 }
                             });
                         }
@@ -1381,12 +1344,9 @@ impl App {
                 ui.add_space(20.0);
                 ui.vertical_centered(|ui| {
                     let msg = if !query_lower.is_empty() || self.risk_filter != RiskFilter::All {
-                        self.t("Arama veya filtreyle eşleşen paket yok.", "No packages match your search or filter.")
+                        self.t("ui-no-packages-match-your-search-or-f")
                     } else {
-                        self.t(
-                            "Listedeki bilinen paketlerin hiçbiri bu cihazda yok; zaten temiz.",
-                            "None of the known packages are on this device; it is already clean.",
-                        )
+                        self.t("ui-none-of-the-known-packages-are-on")
                     };
                     ui.label(RichText::new(msg).weak());
                 });
@@ -1401,11 +1361,11 @@ impl App {
             .count();
         ui.horizontal(|ui| {
             let label = if self.dry_run {
-                format!("{} ({n})", self.t("Denemeyi başlat", "Start dry-run"))
+                format!("{} ({n})", self.t("ui-start-dry-run"))
             } else if self.freeze_only {
-                format!("{} ({n})", self.t("Dondur", "Freeze"))
+                format!("{} ({n})", self.t("ui-freeze"))
             } else {
-                format!("{} ({n})", self.t("Temizle", "Debloat"))
+                format!("{} ({n})", self.t("ui-debloat"))
             };
             let btn = egui::Button::new(RichText::new(label).strong());
             if ui.add_enabled(connected && idle && n > 0, btn).clicked() {
@@ -1416,15 +1376,9 @@ impl App {
                 }
             }
             let note = if self.freeze_only {
-                self.t(
-                    "Dondurma işlemi `pm disable-user --user 0` ile yapılır; yedeğe yazılır ve `pm enable` ile açılır.",
-                    "Freezing uses `pm disable-user --user 0`; recorded in backup and restored with `pm enable`.",
-                )
+                self.t("ui-freezing-uses-pm-disable-user-user")
             } else {
-                self.t(
-                    "Kaldırma işlemi her kullanıcı için `pm uninstall -k --user 0` ile yapılır; yedeğe yazılır.",
-                    "Removal uses `pm uninstall -k --user 0`; everything is written to a backup.",
-                )
+                self.t("ui-removal-uses-pm-uninstall-k-user-0")
             };
             ui.label(RichText::new(note).weak().small());
         });
@@ -1433,17 +1387,17 @@ impl App {
     fn ui_restore(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let idle = !self.is_busy();
         ui.horizontal(|ui| {
-            if ui.button(self.t("Yedekleri yenile", "Refresh backups")).clicked() {
+            if ui.button(self.t("ui-refresh-backups")).clicked() {
                 self.backups = backup::list_backups();
                 self.selected_backup = None;
                 self.backup_preview = None;
             }
-            ui.label(RichText::new(self.t("Çalışma klasöründeki mibox_backup_*.json dosyaları", "mibox_backup_*.json files in the working folder")).weak().small());
+            ui.label(RichText::new(self.t("ui-mibox-backup-json-files-in-the-wor")).weak().small());
         });
         ui.separator();
 
         if self.backups.is_empty() {
-            ui.label(RichText::new(self.t("Geri yüklenecek yedek dosyası bulunamadı.", "No backup file found to restore.")).weak());
+            ui.label(RichText::new(self.t("ui-no-backup-file-found-to-restore")).weak());
             return;
         }
 
@@ -1459,21 +1413,21 @@ impl App {
 
         if let Some(b) = &self.backup_preview {
             ui.separator();
-            ui.label(format!("{}: {}   {}: {}", self.t("Oluşturulma", "Created"), b.created, self.t("Cihaz", "Device"), b.serial));
+            ui.label(format!("{}: {}   {}: {}", self.t("ui-created"), b.created, self.t("ui-device"), b.serial));
             ui.label(format!(
                 "{}: {}   |   {}: {}   ({} {})",
-                self.t("Kaldırılan paket", "Removed packages"),
+                self.t("ui-removed-packages"),
                 b.removed.len(),
-                self.t("Dondurulan paket", "Frozen packages"),
+                self.t("ui-frozen-packages"),
                 b.frozen.len(),
                 b.user_installed.len(),
-                self.t("tanesi sonradan yüklenmişti", "were user-installed")
+                self.t("ui-were-user-installed")
             ));
-            egui::CollapsingHeader::new(self.t("Paketler", "Packages")).show(ui, |ui| {
+            egui::CollapsingHeader::new(self.t("ui-packages")).show(ui, |ui| {
                 for p in &b.removed {
                     ui.label(RichText::new(p).monospace().small());
                 }
-                let frozen_tag = self.t("donduruldu", "frozen");
+                let frozen_tag = self.t("ui-frozen");
                 for p in &b.frozen {
                     ui.label(RichText::new(format!("{p} [{frozen_tag}]")).monospace().small());
                 }
@@ -1482,28 +1436,25 @@ impl App {
 
         ui.separator();
         let can = self.serial.is_some() && idle && self.selected_backup.is_some();
-        if ui.add_enabled(can, egui::Button::new(RichText::new(self.t("Geri yükle", "Restore")).strong())).clicked() {
+        if ui.add_enabled(can, egui::Button::new(RichText::new(self.t("ui-restore")).strong())).clicked() {
             self.confirm = Some(Confirm::Restore);
         }
         if self.serial.is_none() {
-            ui.label(RichText::new(self.t("Önce cihaza bağlanın.", "Connect to the device first.")).weak());
+            ui.label(RichText::new(self.t("ui-connect-to-the-device-first")).weak());
         }
         let _ = ctx;
     }
 
     fn ui_export(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
-        ui.label(self.t(
-            "Cihazdaki sistem, kullanıcı ve devre dışı paketleri bir metin dosyasına yazar.",
-            "Writes the device's system, user and disabled packages to a text file.",
-        ));
+        ui.label(self.t("ui-writes-the-device-s-system-user-an"));
         ui.add_space(6.0);
         let can = self.serial.is_some() && !self.is_busy();
-        if ui.add_enabled(can, egui::Button::new(self.t("Paket listesini dışa aktar", "Export package list"))).clicked() {
+        if ui.add_enabled(can, egui::Button::new(self.t("ui-export-package-list"))).clicked() {
             self.start_export(ctx);
         }
         let mut unknown_md: Option<String> = None;
         if let Some(scan) = &self.scan
-            && ui.button(self.t("Bilinmeyen paketleri kopyala (GitHub)", "Copy unknown packages (GitHub)")).clicked()
+            && ui.button(self.t("ui-copy-unknown-packages-github")).clicked()
         {
             let mut unknown: Vec<&str> = scan
                 .installed
@@ -1520,10 +1471,10 @@ impl App {
         }
         if let Some(md) = unknown_md {
             ctx.copy_text(md);
-            self.push_log(Level::Ok, self.t("Panoya kopyalandı.", "Copied to clipboard."));
+            self.push_log(Level::Ok, self.t("ui-copied-to-clipboard"));
         }
         if self.serial.is_none() {
-            ui.label(RichText::new(self.t("Önce cihaza bağlanın.", "Connect to the device first.")).weak());
+            ui.label(RichText::new(self.t("ui-connect-to-the-device-first")).weak());
         }
     }
 
@@ -1534,7 +1485,7 @@ impl App {
 
         if !connected {
             ui.add_space(12.0);
-            ui.label(RichText::new(lang.t("Önce cihaza bağlanın.", "Connect to the device first.")).weak());
+            ui.label(RichText::new(lang.t("ui-connect-to-the-device-first")).weak());
             return;
         }
 
@@ -1544,7 +1495,7 @@ impl App {
 
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
-                ui.strong(lang.t("Yön tuşları", "D-Pad"));
+                ui.strong(lang.t("ui-d-pad"));
                 ui.horizontal(|ui| {
                     ui.add_space(btn_size.x + ui.spacing().item_spacing.x);
                     if ui.add_sized(btn_size, egui::Button::new("▲")).clicked() {
@@ -1575,51 +1526,48 @@ impl App {
             ui.add_space(12.0);
 
             ui.vertical(|ui| {
-                ui.strong(lang.t("Sistem ve medya", "System & media"));
+                ui.strong(lang.t("ui-system-media"));
                 ui.horizontal_wrapped(|ui| {
-                    for (tr, en, code, lbl) in [
-                        ("Geri", "Back", "4", "BACK"),
-                        ("Ana ekran", "Home", "3", "HOME"),
-                        ("Menü", "Menu", "82", "MENU"),
-                        ("Son Uyg.", "Recents", "187", "RECENTS"),
+                    for (key, code, lbl) in [
+                        ("ui-back", "4", "BACK"),
+                        ("ui-home", "3", "HOME"),
+                        ("ui-menu", "82", "MENU"),
+                        ("ui-recents", "187", "RECENTS"),
                     ] {
-                        if ui.button(lang.t(tr, en)).clicked() {
+                        if ui.button(lang.t(key)).clicked() {
                             key_to_send = Some((code, lbl));
                         }
                     }
                 });
                 ui.horizontal_wrapped(|ui| {
-                    for (tr, en, code, lbl) in [
-                        ("Oynat/Duraklat", "Play/Pause", "85", "PLAY_PAUSE"),
-                        ("Ses -", "Vol -", "25", "VOL_DOWN"),
-                        ("Ses +", "Vol +", "24", "VOL_UP"),
-                        ("Sessiz", "Mute", "164", "MUTE"),
-                        ("Güç", "Power", "26", "POWER"),
+                    for (key, code, lbl) in [
+                        ("ui-play-pause", "85", "PLAY_PAUSE"),
+                        ("ui-vol", "25", "VOL_DOWN"),
+                        ("ui-vol-2", "24", "VOL_UP"),
+                        ("ui-mute", "164", "MUTE"),
+                        ("ui-power", "26", "POWER"),
                     ] {
-                        if ui.button(lang.t(tr, en)).clicked() {
+                        if ui.button(lang.t(key)).clicked() {
                             key_to_send = Some((code, lbl));
                         }
                     }
                 });
 
                 ui.add_space(10.0);
-                ui.strong(lang.t("Metin gönder", "Send text"));
+                ui.strong(lang.t("ui-send-text"));
                 ui.horizontal(|ui| {
                     let edit = ui.add(
                         egui::TextEdit::singleline(&mut self.remote_text)
-                            .hint_text(lang.t("Arama veya yazı...", "Search or text..."))
+                            .hint_text(lang.t("ui-search-or-text"))
                             .desired_width(240.0),
                     );
                     let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                    if ui.button(lang.t("Gönder", "Send")).clicked() || enter {
+                    if ui.button(lang.t("ui-send")).clicked() || enter {
                         send_text_now = true;
                     }
                 });
                 ui.label(
-                    RichText::new(lang.t(
-                        "Not: Android `input text` genelde yalnızca ASCII karakterleri doğru yazar.",
-                        "Note: Android `input text` usually supports ASCII characters reliably.",
-                    ))
+                    RichText::new(lang.t("ui-note-android-input-text-usually-su"))
                     .weak()
                     .small(),
                 );
@@ -1637,22 +1585,19 @@ impl App {
         ui.separator();
         ui.add_space(6.0);
 
-        ui.strong(lang.t("Ekran görüntüsü", "Screenshot"));
+        ui.strong(lang.t("ui-screenshot"));
         ui.horizontal_wrapped(|ui| {
             if ui
                 .add_enabled(
                     idle,
-                    egui::Button::new(RichText::new(lang.t("Ekran görüntüsü al (PNG)", "Take screenshot (PNG)")).strong()),
+                    egui::Button::new(RichText::new(lang.t("ui-take-screenshot-png")).strong()),
                 )
                 .clicked()
             {
                 self.start_screenshot(ctx);
             }
             ui.label(
-                RichText::new(lang.t(
-                    "Çalışma klasörüne mibox_screenshot_*.png olarak kaydedilir.",
-                    "Saved as mibox_screenshot_*.png in the working folder.",
-                ))
+                RichText::new(lang.t("ui-saved-as-mibox-screenshot-png-in-t"))
                 .weak()
                 .small(),
             );
@@ -1669,15 +1614,15 @@ impl App {
                     .filter(|(i, e)| self.selected[*i] && self.scan.as_ref().is_some_and(|s| s.installed.contains(e.pkg)))
                     .count();
                 if self.freeze_only {
-                    format!("{n} {}", self.t("paket dondurulacak. Devam edilsin mi?", "packages will be frozen. Continue?"))
+                    format!("{n} {}", self.t("ui-packages-will-be-frozen-continue"))
                 } else {
-                    format!("{n} {}", self.t("paket kaldırılacak. Devam edilsin mi?", "packages will be removed. Continue?"))
+                    format!("{n} {}", self.t("ui-packages-will-be-removed-continue"))
                 }
             }
-            Confirm::Restore => self.t("Seçili yedekteki paketler geri yüklenecek. Devam edilsin mi?", "Packages from the selected backup will be restored. Continue?").to_string(),
+            Confirm::Restore => self.t("ui-packages-from-the-selected-backup").to_string(),
         };
         let mut decision = None;
-        egui::Window::new(self.t("Onay", "Confirm"))
+        egui::Window::new(self.t("ui-confirm"))
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
@@ -1685,10 +1630,10 @@ impl App {
                 ui.label(msg);
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
-                    if ui.button(RichText::new(self.t("Evet", "Yes")).strong()).clicked() {
+                    if ui.button(RichText::new(self.t("ui-yes")).strong()).clicked() {
                         decision = Some(true);
                     }
-                    if ui.button(self.t("Hayır", "No")).clicked() {
+                    if ui.button(self.t("ui-no")).clicked() {
                         decision = Some(false);
                     }
                 });
@@ -1703,7 +1648,7 @@ impl App {
             }
             Some(false) => {
                 self.confirm = None;
-                self.push_log(Level::Warn, self.t("İptal edildi.", "Aborted."));
+                self.push_log(Level::Warn, self.t("ui-aborted"));
             }
             None => {}
         }
@@ -1724,7 +1669,7 @@ impl App {
         let has_downloads = modal.items.iter().any(|it| it.kind == LeftoverKind::DownloadFile);
         let has_app_dirs = modal.items.iter().any(|it| it.kind == LeftoverKind::AppDir);
 
-        egui::Window::new(lang.t("Kalıntılar temizlensin mi?", "Clean up leftover files?"))
+        egui::Window::new(lang.t("ui-clean-up-leftover-files"))
             .collapsible(false)
             .resizable(false)
             .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
@@ -1735,10 +1680,7 @@ impl App {
                     decision = Some(false);
                 }
                 ui.label(
-                    RichText::new(lang.t(
-                        "Silinen dosyalar yedeklenmez ve geri getirilemez. Temizlemek istediklerini seç:",
-                        "Deleted files are not backed up and cannot be recovered. Select items to remove:",
-                    ))
+                    RichText::new(lang.t("ui-deleted-files-are-not-backed-up-an"))
                     .weak()
                     .small(),
                 );
@@ -1747,14 +1689,11 @@ impl App {
                 egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
                     if has_downloads {
                         ui.horizontal(|ui| {
-                            ui.strong(lang.t(
-                                "İndirme kalıntıları (/sdcard/Download)",
-                                "Download leftovers (/sdcard/Download)",
-                            ));
-                            if ui.small_button(lang.t("Hepsi", "All")).clicked() {
+                            ui.strong(lang.t("ui-download-leftovers-sdcard-download"));
+                            if ui.small_button(lang.t("ui-all")).clicked() {
                                 set_dl_all = Some(true);
                             }
-                            if ui.small_button(lang.t("Hiçbiri", "None")).clicked() {
+                            if ui.small_button(lang.t("ui-none")).clicked() {
                                 set_dl_all = Some(false);
                             }
                         });
@@ -1788,22 +1727,16 @@ impl App {
 
                     if has_app_dirs {
                         ui.horizontal(|ui| {
-                            ui.strong(lang.t(
-                                "Kaldırılan uygulama klasörleri (Android/data, obb, media)",
-                                "Removed app folders (Android/data, obb, media)",
-                            ));
-                            if ui.small_button(lang.t("Hepsi", "All")).clicked() {
+                            ui.strong(lang.t("ui-removed-app-folders-android-data-o"));
+                            if ui.small_button(lang.t("ui-all")).clicked() {
                                 set_app_all = Some(true);
                             }
-                            if ui.small_button(lang.t("Hiçbiri", "None")).clicked() {
+                            if ui.small_button(lang.t("ui-none")).clicked() {
                                 set_app_all = Some(false);
                             }
                         });
                         ui.label(
-                            RichText::new(lang.t(
-                                "Uyarı: Yedekten geri yüklesen bile bu yerel veriler sıfırlanır.",
-                                "Warning: Restoring from backup will not recover this local data.",
-                            ))
+                            RichText::new(lang.t("ui-warning-restoring-from-backup-will"))
                             .color(Color32::from_rgb(230, 190, 70))
                             .small(),
                         );
@@ -1861,21 +1794,21 @@ impl App {
                     ui.label(
                         RichText::new(format!(
                             "{}: {} ({})",
-                            lang.t("Seçili", "Selected"),
+                            lang.t("ui-selected"),
                             selected_count,
                             leftovers::format_size(selected_bytes)
                         ))
                         .small(),
                     );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.button(lang.t("Şimdi Değil", "Not Now")).clicked() {
+                        if ui.button(lang.t("ui-not-now")).clicked() {
                             decision = Some(false);
                         }
                         if ui
                             .add_enabled(
                                 selected_count > 0,
                                 egui::Button::new(
-                                    RichText::new(lang.t("Seçilenleri Temizle", "Clean Selected"))
+                                    RichText::new(lang.t("ui-clean-selected"))
                                         .strong(),
                                 ),
                             )
@@ -1897,7 +1830,7 @@ impl App {
                 self.leftover_modal = None;
                 self.push_log(
                     Level::Dim,
-                    lang.t("Kalıntı temizliği atlandı.", "Leftover cleanup skipped."),
+                    lang.t("ui-leftover-cleanup-skipped"),
                 );
             }
             None => {}
@@ -1919,10 +1852,10 @@ impl eframe::App for App {
             self.ui_status_bar(ui);
             ui.horizontal(|ui| {
                 let lang = self.lang;
-                ui.selectable_value(&mut self.tab, Tab::Debloat, lang.t("Temizle ve optimize et", "Debloat & optimize"));
-                ui.selectable_value(&mut self.tab, Tab::Restore, lang.t("Geri yükle", "Restore"));
-                ui.selectable_value(&mut self.tab, Tab::Export, lang.t("Paket listesi", "Package list"));
-                ui.selectable_value(&mut self.tab, Tab::Remote, lang.t("Kumanda", "Remote"));
+                ui.selectable_value(&mut self.tab, Tab::Debloat, lang.t("ui-debloat-optimize"));
+                ui.selectable_value(&mut self.tab, Tab::Restore, lang.t("ui-restore"));
+                ui.selectable_value(&mut self.tab, Tab::Export, lang.t("ui-package-list"));
+                ui.selectable_value(&mut self.tab, Tab::Remote, lang.t("ui-remote"));
             });
             ui.separator();
             match self.tab {
