@@ -1,6 +1,6 @@
 <div align="center">
 
-<img width="512" height="512" alt="logo" src="https://github.com/user-attachments/assets/df5cbc5c-ae15-4703-9751-b50fcd97082a" />
+<img width="300" height="300" alt="logo" src="https://github.com/user-attachments/assets/df5cbc5c-ae15-4703-9751-b50fcd97082a" />
 
 # Mi Box Debloater
 
@@ -17,7 +17,18 @@
 
 <br>
 
-<img src="docs/box.png" alt="Xiaomi Mi Box" width="320">
+<p align="center">
+  <img src="docs/box1.png" alt="Xiaomi Mi Box 1" height="90">
+  &nbsp;
+  <img src="docs/box2.png" alt="Xiaomi Mi Box 2" height="90">
+  &nbsp;
+  <img src="docs/box3.png" alt="Xiaomi Mi Box 3" height="90">
+  &nbsp;
+  <img src="docs/stick1.png" alt="Xiaomi Mi TV Stick 1" height="90">
+  &nbsp;
+  <img src="docs/stick2.png" alt="Xiaomi Mi TV Stick 2" height="90">
+</p>
+<p align="center"><sub>Representative device images.</sub></p>
 
 </div>
 
@@ -52,9 +63,9 @@ Mi Box ships with apps you never asked for: Mi TV+, Mi Music, analytics services
 1. **Enable debugging on your Mi Box:** Settings, Device Preferences, About, tap *Build* 7 times. Then Developer options and turn on **Network debugging**.
 2. **Find the Mi Box IP address** in the network settings (or use **Scan LAN** in the app).
 3. **Download** the build for your system from the [latest release](https://github.com/bxiefr/Mi-Box-Debloater/releases/latest) and run it on a computer in the same network. Release archives include ADB (`platform-tools`), so there is nothing else to install. Keep the `platform-tools` folder next to the app.
-   - Windows: `Mi-Box-Debloater-vX.Y.Z-windows-x64.zip`
-   - Linux: `...-linux-x64.tar.gz`
-   - macOS (Apple silicon): `...-macos-arm64.tar.gz`
+  - Windows: `Mi-Box-Debloater-vX.Y.Z-windows-x64.zip`
+  - Linux: `...-linux-x64.tar.gz`
+  - macOS (Apple silicon): `...-macos-arm64.tar.gz`
 4. Enter the IP, press **Connect** and accept the debugging prompt on the TV the first time.
 5. Pick a preset or your own selection, then press **Debloat**.
 
