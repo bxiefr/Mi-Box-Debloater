@@ -15,7 +15,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='5' width='28' height='18' rx='4' fill='%230E0F12'/%3E%3Crect x='7' y='10' width='7' height='4.5' rx='1.4' fill='%23FF5C1A'/%3E%3Crect x='16' y='10' width='9' height='4.5' rx='1.4' fill='%23FFFFFF' opacity='.28'/%3E%3Cpath d='M11 27.5h10' stroke='%230E0F12' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>
 (function(){
   try{
@@ -63,8 +63,8 @@
   --term-line:#242731;
   --shadow-sm:0 1px 2px rgba(14,15,18,.04);
   --shadow-md:0 12px 32px -12px rgba(14,15,18,.10), 0 2px 6px rgba(14,15,18,.04);
-  --sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  --sans:"Comfortaa",ui-rounded,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
   --r-xs:8px;
   --r-sm:11px;
   --r-md:16px;
@@ -157,7 +157,7 @@ body{
 }
 img,svg{display:block;max-width:100%}
 a{color:inherit;text-underline-offset:.22em}
-code,kbd{font-family:var(--mono);font-size:.86em;overflow-wrap:anywhere}
+code,kbd{font-family:var(--sans);font-size:.86em;overflow-wrap:anywhere}
 p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 :focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:8px}
 
@@ -213,7 +213,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 .brand{
   position:relative;
   display:inline-flex;align-items:center;gap:10px;
-  font-weight:700;font-size:15.5px;letter-spacing:-.02em;
+  font-weight:700;font-size:15.5px;letter-spacing:-.012em;
   text-decoration:none;white-space:nowrap;
 }
 .brand__logo{position:relative;width:26px;height:26px;flex:none}
@@ -224,15 +224,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));
 }
 :root[data-xmas="on"] .brand__hat{display:block}
-.brand__tag{
-  display:inline-flex;align-items:center;gap:4px;
-  font-family:var(--mono);font-size:11px;font-weight:600;
-  padding:2px 7px 2px 5px;border-radius:999px;
-  background:var(--accent-soft);color:var(--accent-text);
-  border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);
-  letter-spacing:.03em;
-}
-.brand__tag svg{width:13px;height:13px;flex:none}
 .nav__links{display:none;gap:24px;margin-left:20px}
 .nav__links a{
   text-decoration:none;color:var(--ink-2);
@@ -415,11 +406,11 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 }
 .btn--ghost:hover{border-color:var(--line-strong);background:var(--surface-hover)}
 .btn--small{padding:7px 12px;font-size:13px;border-radius:10px}
-.btn__meta{font-family:var(--mono);font-size:12px;font-weight:500;opacity:.88}
+.btn__meta{font-family:var(--sans);font-size:12px;font-weight:500;opacity:.88}
 .btn__meta:empty{display:none}
 .star-count:empty{display:none}
 .star-count{
-  font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;
+  font-family:var(--sans);font-size:12px;font-variant-numeric:tabular-nums;
   padding-left:6px;border-left:1px solid var(--line);color:var(--ink-2);
 }
 
@@ -455,7 +446,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   padding:5px 12px;border-radius:999px;
   background:var(--surface);border:1px solid var(--line);
   box-shadow:var(--shadow-sm);
-  font-family:var(--mono);font-size:11.5px;font-weight:500;color:var(--ink-2);
+  font-family:var(--sans);font-size:11.5px;font-weight:500;color:var(--ink-2);
   margin-bottom:clamp(18px,3vw,26px);
 }
 .status-pill a{text-decoration:none;color:var(--ink);font-weight:600}
@@ -476,7 +467,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   font-size:clamp(31px,5.8vw,68px);
   font-weight:800;
   line-height:1.08;
-  letter-spacing:-.035em;
+  letter-spacing:-.012em;
   text-wrap:balance;
   max-width:17ch;
 }
@@ -518,7 +509,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 }
 .hero__fine{
   margin:2px 0 0;max-width:54ch;
-  font-family:var(--mono);font-size:11.5px;line-height:1.5;color:var(--ink-3);
+  font-family:var(--sans);font-size:11.5px;line-height:1.5;color:var(--ink-3);
 }
 
 /* Hopping Mi Box beside the headline */
@@ -572,51 +563,16 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 }
 
 /* Spec Ribbon */
-.spec-strip{
-  margin-top:clamp(28px,4vw,44px);
-  width:min(920px,100%);
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:var(--r-md);
-  overflow:hidden;
-}
-@media (min-width:700px){.spec-strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.spec-item{
-  padding:16px 18px;text-align:left;
-  border-right:1px solid var(--line);
-  border-bottom:1px solid var(--line);
-}
-@media (max-width:699px){
-  .spec-item:nth-child(2n){border-right:0}
-  .spec-item:nth-last-child(-n+2){border-bottom:0}
-}
-@media (min-width:700px){
-  .spec-item{border-bottom:0}
-  .spec-item:last-child{border-right:0}
-}
-.spec-label{
-  font-family:var(--mono);font-size:11px;font-weight:500;
-  text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);
-}
-.spec-val{margin-top:4px;font-weight:700;font-size:15px;letter-spacing:-.015em;color:var(--ink);font-variant-numeric:tabular-nums}
-.spec-desc{margin-top:1px;font-size:12.5px;color:var(--ink-2)}
 
 /* Sections */
 .section{
   padding:clamp(48px,6.5vw,88px) 0;
   border-top:1px solid var(--line);
 }
-.eyebrow{
-  display:inline-flex;align-items:center;gap:8px;
-  font-family:var(--mono);font-size:12px;font-weight:500;
-  text-transform:uppercase;letter-spacing:.06em;
-  color:var(--accent-text);margin-bottom:12px;
-}
 .section h2{
   margin:0;
   font-size:clamp(26px,3.6vw,42px);
-  font-weight:750;letter-spacing:-.032em;
+  font-weight:750;letter-spacing:-.012em;
   line-height:1.12;text-wrap:balance;max-width:22ch;
 }
 .lead{
@@ -649,9 +605,9 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   display:inline-flex;align-items:center;justify-content:center;
   width:32px;height:32px;border-radius:9px;
   background:var(--surface-2);border:1px solid var(--line);
-  font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--ink);
+  font-family:var(--sans);font-size:12.5px;font-weight:600;color:var(--ink);
 }
-.steps h3{margin:2px 0 0;font-size:17.5px;font-weight:680;letter-spacing:-.02em;line-height:1.3}
+.steps h3{margin:2px 0 0;font-size:17.5px;font-weight:680;letter-spacing:-.012em;line-height:1.3}
 .steps p{margin:0;font-size:14.5px;color:var(--ink-2);line-height:1.6}
 
 /* Bento Grid */
@@ -695,7 +651,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 .card p{margin:0;font-size:14px;color:var(--ink-2);line-height:1.58}
 .card__head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tag-new{
-  font-family:var(--mono);font-size:10.5px;font-weight:600;
+  font-family:var(--sans);font-size:10.5px;font-weight:600;
   text-transform:uppercase;letter-spacing:.05em;
   padding:2px 7px;border-radius:999px;
   background:var(--safe-soft);color:var(--safe-text);
@@ -708,7 +664,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   display:inline-flex;align-items:center;gap:6px;
   padding:5px 10px;border-radius:8px;
   background:var(--surface);border:1px solid var(--line);
-  font-family:var(--mono);font-size:12px;font-weight:500;color:var(--ink-2);
+  font-family:var(--sans);font-size:12px;font-weight:500;color:var(--ink-2);
 }
 .pill-mono--new{
   color:var(--accent-text);
@@ -721,7 +677,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 .os-pill{
   display:inline-flex;align-items:center;gap:5px;
   padding:4px 9px;border-radius:999px;
-  font-family:var(--mono);font-size:11.5px;font-weight:500;
+  font-family:var(--sans);font-size:11.5px;font-weight:500;
   background:var(--surface-2);border:1px solid var(--line);color:var(--ink);
 }
 
@@ -734,7 +690,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 .run-shot{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow-md);overflow:hidden}
 .run-shot a{display:block;background:#1b1b1b}
 .run-shot img{display:block;width:100%;height:auto}
-.run-shot figcaption{padding:11px 16px;font-size:12.5px;color:var(--ink-3);font-family:var(--mono);border-top:1px solid var(--line)}
+.run-shot figcaption{padding:11px 16px;font-size:12.5px;color:var(--ink-3);font-family:var(--sans);border-top:1px solid var(--line)}
 .term{
   background:var(--term);
   border:1px solid var(--term-line);
@@ -747,13 +703,13 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   padding:11px 16px;
   background:var(--term-bar);
   border-bottom:1px solid var(--term-line);
-  font-family:var(--mono);font-size:12px;color:#838FA4;
+  font-family:var(--sans);font-size:12px;color:#838FA4;
 }
 .term__dots{display:flex;gap:6px}
 .term__dots i{width:9px;height:9px;border-radius:50%;background:#323745;display:block}
 .term pre{
   margin:0;padding:18px 20px 22px;overflow-x:auto;
-  font-family:var(--mono);font-size:13px;line-height:1.68;white-space:pre;
+  font-family:var(--sans);font-size:13px;line-height:1.68;white-space:pre;
 }
 .c{color:#67E8F9}.g{color:#4ADE80}.y{color:#FACC15}.d{color:#7C879C}.w{color:#FFFFFF;font-weight:600}.o{color:#FB923C}.b{color:#7DD3FC}
 
@@ -764,7 +720,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   padding:clamp(18px,2.5vw,24px);
   display:flex;flex-direction:column;gap:14px;
 }
-.cli-card h3{margin:0;font-size:19px;font-weight:700;letter-spacing:-.02em}
+.cli-card h3{margin:0;font-size:19px;font-weight:700;letter-spacing:-.012em}
 .cli-card p{margin:0;font-size:14.5px;color:var(--ink-2)}
 .cli-box{
   display:flex;align-items:stretch;
@@ -783,7 +739,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   transition:background-color .15s ease,color .15s ease;
 }
 .cli-box button:hover{background:#181B23;color:#FFFFFF}
-.cli-note{margin:0;font-size:12.5px;color:var(--ink-3);font-family:var(--mono)}
+.cli-note{margin:0;font-size:12.5px;color:var(--ink-3);font-family:var(--sans)}
 
 /* Screenshot Carousel */
 .shotblock{margin-top:32px}
@@ -801,7 +757,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   padding:10px 14px;
   border-bottom:1px solid var(--line);
   background:var(--surface-2);
-  font-family:var(--mono);font-size:12px;color:var(--ink-2);
+  font-family:var(--sans);font-size:12px;color:var(--ink-2);
 }
 .shot-card__meta{
   display:inline-flex;align-items:center;gap:10px;
@@ -863,7 +819,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   gap:8px;
   padding:24px 16px;
   text-align:center;
-  font-family:var(--mono);
+  font-family:var(--sans);
   font-size:12.5px;
   color:#A1A1AA;
 }
@@ -911,23 +867,23 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 }
 
 /* Presets & contributing */
-.sub-h{margin:56px 0 8px;font-size:clamp(22px,3vw,28px);font-weight:700;letter-spacing:-.025em}
+.sub-h{margin:56px 0 8px;font-size:clamp(22px,3vw,28px);font-weight:700;letter-spacing:-.012em}
 .sub-lead{margin:0 0 24px;max-width:62ch;color:var(--ink-2);font-size:15.5px;line-height:1.65}
 .preset-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 @media (min-width:820px){.preset-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .preset-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:22px}
 .preset-card h4{margin:0 0 4px;font-size:16px;font-weight:700;letter-spacing:-.015em}
-.preset-card__n{font-family:var(--mono);font-size:12px;color:var(--ink-3);margin-bottom:10px}
+.preset-card__n{font-family:var(--sans);font-size:12px;color:var(--ink-3);margin-bottom:10px}
 .preset-card p{margin:0;font-size:14px;line-height:1.6;color:var(--ink-2)}
 .preset-more{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md)}
-.preset-more summary{cursor:pointer;padding:14px 18px;font-family:var(--mono);font-size:12.5px;font-weight:500;color:var(--ink-2)}
+.preset-more summary{cursor:pointer;padding:14px 18px;font-family:var(--sans);font-size:12.5px;font-weight:500;color:var(--ink-2)}
 .preset-more .table-wrap{border:0;border-top:1px solid var(--line);border-radius:0;max-height:480px;overflow:auto}
 .preset-note{margin:0;padding:12px 18px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-3)}
 .pkgs .pm{text-align:center;width:88px}
 .pkgs td.pm{font-family:var(--font);font-size:14px;color:var(--ink-3)}
 .pkgs td.pm.on{color:#10B981;font-weight:700}
 .pkgs td.pm-name{width:auto}
-.pkgs td.pm-name small{display:block;margin-top:2px;font-family:var(--mono);font-size:11.5px;color:var(--ink-3);word-break:break-all}
+.pkgs td.pm-name small{display:block;margin-top:2px;font-family:var(--sans);font-size:11.5px;color:var(--ink-3);word-break:break-all}
 .contrib{
   margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 24px;
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:22px 24px;
@@ -968,7 +924,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   border-top:1px solid var(--line);
 }
 .guard-details summary{
-  cursor:pointer;font-family:var(--mono);font-size:12px;font-weight:500;
+  cursor:pointer;font-family:var(--sans);font-size:12px;font-weight:500;
   color:var(--ink-2);user-select:none;
 }
 .guard-details summary:hover{color:var(--ink)}
@@ -983,11 +939,11 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   display:block;margin-top:10px;padding:11px 14px;
   background:var(--term);border:1px solid var(--term-line);
   border-radius:var(--r-sm);
-  font-family:var(--mono);font-size:12.5px;color:#E5EBF5;overflow-x:auto;white-space:pre;
+  font-family:var(--sans);font-size:12.5px;color:#E5EBF5;overflow-x:auto;white-space:pre;
 }
 .cmd-label{
   margin:14px 0 0;
-  font-family:var(--mono);font-size:11.5px;font-weight:500;
+  font-family:var(--sans);font-size:11.5px;font-weight:500;
   color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em;
 }
 
@@ -1026,9 +982,9 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   margin:16px 0 10px;
   display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;
 }
-.count{margin:0;font-family:var(--mono);font-size:12px;color:var(--ink-3)}
+.count{margin:0;font-family:var(--sans);font-size:12px;color:var(--ink-3)}
 .sync-pill{
-  font-family:var(--mono);font-size:11.5px;color:var(--ink-3);
+  font-family:var(--sans);font-size:11.5px;color:var(--ink-3);
   text-decoration:none;
   display:inline-flex;align-items:center;gap:6px;
 }
@@ -1043,7 +999,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 }
 .pkgs{width:100%;border-collapse:collapse}
 .pkgs th{
-  text-align:left;font-family:var(--mono);font-size:11.5px;font-weight:500;
+  text-align:left;font-family:var(--sans);font-size:11.5px;font-weight:500;
   text-transform:uppercase;letter-spacing:.05em;
   color:var(--ink-3);background:var(--surface-2);
   padding:11px 16px;border-bottom:1px solid var(--line);
@@ -1055,7 +1011,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 .pkgs tr:last-child td{border-bottom:0}
 .pkgs tbody tr:hover{background:var(--surface-hover)}
 .pkgs td:first-child{
-  font-family:var(--mono);font-size:12.5px;color:var(--ink);
+  font-family:var(--sans);font-size:12.5px;color:var(--ink);
   word-break:break-all;width:48%;
 }
 .pkgs .grp{
@@ -1103,7 +1059,7 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 .faq summary:hover{background:var(--surface-hover)}
 .faq summary::-webkit-details-marker{display:none}
 .faq summary::after{
-  content:"+";flex:none;font-family:var(--mono);font-size:20px;font-weight:400;
+  content:"+";flex:none;font-family:var(--sans);font-size:20px;font-weight:400;
   color:var(--ink-3);line-height:1;transition:transform .2s ease,color .2s ease;
 }
 .faq details[open] summary::after{transform:rotate(45deg);color:var(--ink)}
@@ -1167,7 +1123,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 
 @media (max-width:600px){
   .brand{font-size:14.5px;gap:8px}
-  .brand__tag{display:none}
   .nav__end{gap:6px}
   .nav__end .btn--star{display:none}
   .xmas-dock__inner{justify-content:center}
@@ -1194,7 +1149,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
     text-align:center;
     padding:12px 16px;
   }
-  .spec-item{padding:13px 14px}
   .search-wrap{max-width:none}
   .cli-box{flex-direction:column}
   .cli-box button{
@@ -1220,10 +1174,12 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
   .snow-canvas{display:none !important}
   .reveal-ready{opacity:1;transform:none}
 }
+/* Kod ve komut alanları monospace kalır */
+code,kbd,pre,.cmd-inline,.cli-box code,.pkgs td:first-child,.pkgs td.pm-name small,.term pre{font-family:var(--mono)}
+.pkgs td.pm-name{font-family:var(--sans)}
 </style>
 </head>
 <body>
-<div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
 <canvas class="snow-canvas" id="snow-canvas" aria-hidden="true"></canvas>
 <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
 
@@ -1244,30 +1200,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
         </svg>
       </span>
       <span>Mi Box Debloater</span>
-      <span class="brand__tag">
-        <svg viewBox="0 0 106 106" width="13" height="13" aria-hidden="true">
-          <defs>
-            <mask id="rm-nav" maskUnits="userSpaceOnUse" x="0" y="0" width="106" height="106">
-              <g transform="translate(53 53)">
-                <circle r="48" fill="none" stroke="#fff" stroke-width="7.2" stroke-dasharray="4.4 5.0248" stroke-dashoffset="2.2"/>
-                <circle r="45.5" fill="#fff"/>
-                <circle r="34.5" fill="#000"/>
-                <circle cy="-40" r="3" fill="#000"/>
-                <circle cy="-40" r="3" fill="#000" transform="rotate(72)"/>
-                <circle cy="-40" r="3" fill="#000" transform="rotate(144)"/>
-                <circle cy="-40" r="3" fill="#000" transform="rotate(216)"/>
-                <circle cy="-40" r="3" fill="#000" transform="rotate(288)"/>
-                <g transform="translate(0 .5) scale(.95)">
-                  <path fill="#fff" d="M-25 -20H7.5C19.5 -20 25 -14.5 25 -6C25 .5 20.5 5 13 6.5C17 7.8 19.5 10.5 21 13.5C22 15.2 23.5 15 24 13L24.5 9.5H29V14C29 18.5 25 20.5 18 20.5H11C8.5 16 6.5 10.5 3.5 8H-7V12H.5V20H-25V12H-18V-11H-25Z"/>
-                  <path fill="#000" d="M-6.5 -11H6.5C11.5 -11 14 -8.8 14 -5.8C14 -2.8 11.5 -1 6.5 -1H-6.5Z"/>
-                </g>
-              </g>
-            </mask>
-          </defs>
-          <rect width="106" height="106" fill="currentColor" mask="url(#rm-nav)"/>
-        </svg>
-        RUST
-      </span>
     </a>
 
     <nav class="nav__links" aria-label="Sections">
@@ -1317,8 +1249,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
       <div class="status-pill">
         <span class="status-dot" aria-hidden="true"></span>
         <strong data-i18n="pill_status">Open source</strong>
-        <span class="status-sep">·</span>
-        <span>Windows · Linux · macOS</span>
         <span class="status-sep" data-version-sep hidden>·</span>
         <a data-version-badge href="https://github.com/bxiefr/Mi-Box-Debloater/releases/latest" target="_blank" rel="noopener" hidden></a>
         <span class="xmas-sep" aria-hidden="true">·</span>
@@ -1362,34 +1292,11 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
         <p class="hero__fine" id="hero-fine"></p>
       </div>
 
-      <div class="spec-strip">
-        <div class="spec-item">
-          <div class="spec-label" data-i18n="sp1_l">Setup</div>
-          <div class="spec-val" data-i18n="sp1_v">Standalone</div>
-          <div class="spec-desc" data-i18n="sp1_d">Single Rust binary</div>
-        </div>
-        <div class="spec-item">
-          <div class="spec-label" data-i18n="sp2_l">Packages</div>
-          <div class="spec-val" id="spec-pkgs-v"></div>
-          <div class="spec-desc" id="spec-pkgs-d"></div>
-        </div>
-        <div class="spec-item">
-          <div class="spec-label" data-i18n="sp3_l">Modes</div>
-          <div class="spec-val" data-i18n="sp3_v">Remove / Freeze</div>
-          <div class="spec-desc" data-i18n="sp3_d">JSON backup + pm enable</div>
-        </div>
-        <div class="spec-item">
-          <div class="spec-label" data-i18n="sp4_l">Tools</div>
-          <div class="spec-val" data-i18n="sp4_v">Remote + PNG</div>
-          <div class="spec-desc" data-i18n="sp4_d">Presets, profiles, RAM</div>
-        </div>
-      </div>
     </div>
   </section>
 
   <section class="section" id="how">
     <div class="container">
-      <div class="eyebrow" data-i18n="how_eye">Workflow</div>
       <h2 data-i18n="how_h">Three steps, clean setup</h2>
       <ol class="steps">
         <li>
@@ -1413,7 +1320,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 
   <section class="section" id="features">
     <div class="container">
-      <div class="eyebrow" data-i18n="feat_eye">Architecture</div>
       <h2 data-i18n="feat_h">Careful by design</h2>
       <p class="lead" data-i18n="feat_lead">Built to be fast, lightweight, and predictable across desktop platforms — now with full profile, freeze, and remote tools.</p>
 
@@ -1601,7 +1507,6 @@ p,li,h1,h2,h3,figcaption{overflow-wrap:break-word}
 
   <section class="section" id="cli">
     <div class="container">
-      <div class="eyebrow" data-i18n="cli_eye">Live log</div>
       <h2 data-i18n="term_h">Transparent output</h2>
       <p class="lead" data-i18n="term_p">The desktop GUI pairs four clean tabs (Debloat, Restore, Package list, Remote) with a live ADB log showing every command result in real time.</p>
 
@@ -1650,7 +1555,6 @@ cargo run --release</code>
 
   <section class="section" id="safety">
     <div class="container">
-      <div class="eyebrow" data-i18n="safe_eye">Protection</div>
       <h2 data-i18n="safe_h">What it never touches</h2>
 
       <div class="safe-grid">
@@ -1679,7 +1583,6 @@ adb shell pm enable --user 0 &lt;package&gt;</code>
 
   <section class="section" id="packages">
     <div class="container">
-      <div class="eyebrow" data-i18n="pkg_eye">Reference</div>
       <h2 data-i18n="pkg_h">Everything it removes</h2>
       <p class="lead" id="pkg-lead"></p>
 
@@ -1744,7 +1647,6 @@ adb shell pm enable --user 0 &lt;package&gt;</code>
 
   <section class="section" id="faq">
     <div class="container">
-      <div class="eyebrow">FAQ</div>
       <h2 data-i18n="faq_h">Questions</h2>
       <div class="faq">
         <details><summary data-i18n="q1">Do I need to install Rust or ADB?</summary><p data-i18n="a1">No Rust toolchain is needed to run the app — it ships as a standalone compiled Rust binary. Windows builds include Android platform-tools, so no PATH setup is required. On Linux and macOS, release archives bundle platform-tools too, and system adb in PATH also works right away.</p></details>
@@ -2884,8 +2786,6 @@ function renderPackages(){
   const optCount = total - safeCount;
 
   $("#pkg-lead").textContent = t("pkg_lead", { n: total, s: safeCount, o: optCount });
-  $("#spec-pkgs-v").textContent = t("spec_pkgs_v", { n: total });
-  $("#spec-pkgs-d").textContent = t("spec_pkgs_d", { s: safeCount, o: optCount });
 
   const q = state.query.trim().toLowerCase();
   const body = $("#pkg-body");
@@ -3094,11 +2994,11 @@ function toggleTheme(){
 }
 
 function initScrollEffects(){
-  const bar = $("#scroll-progress");
+  const bar = null;
   const onScroll = () => {
     const max = document.documentElement.scrollHeight - window.innerHeight;
     const pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
-    bar.style.width = pct.toFixed(2) + "%";
+    if (bar) bar.style.width = pct.toFixed(2) + "%";
   };
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
