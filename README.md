@@ -79,7 +79,12 @@ Everything is written to the folder you launch the app from: `mibox_backup_*.jso
 
 ## Translations
 
-UI text and website copy live in one place: `docs/i18n/en.ftl` and `docs/i18n/tr.ftl` (Fluent format). `ui-*` messages are compiled into the app, `site-*` messages are loaded by the website, and site copy can reuse app labels with references like `{ ui-restore }`. To preview the site locally run `python3 -m http.server -d docs` (the page fetches the `.ftl` files). To fix a translation, edit the `.ftl` file. To add a language, copy `en.ftl` to `xx.ftl`, translate the values (keep the keys), add a variant to `Lang` in `src/i18n.rs`, a button entry in `src/main.rs` and the code in `LANGS` in `docs/index.html`. `cargo test` checks that every language has the same keys and that every key used in the app and the website exists. Non-Latin scripts (Arabic, CJK) also need a font added to egui.
+Translations are split by purpose (Fluent format):
+
+- **App:** `src/locales/<lang>/*.ftl`, one file per screen: `common`, `debloat`, `restore`, `device`, `remote`, `leftovers` and `log` (the live log lines). They are compiled into the binary.
+- **Website:** `docs/i18n/<lang>.ftl` (`site-*` keys). The site is served from `docs/`, so it keeps its own files; the few app labels it quotes live in `site-ref-*` messages and a test fails if they drift from the app.
+
+To fix a translation, edit the matching `.ftl` file. To add a language, copy `src/locales/en/` and `docs/i18n/en.ftl`, translate the values (keep the keys), add a variant to `Lang` in `src/i18n.rs` (plus its file list), a button entry in `src/main.rs` and the code in `LANGS` in `docs/index.html`. To preview the site locally run `python3 -m http.server -d docs` (the page fetches the `.ftl` files). `cargo test` checks that every language has the same keys, that no message is duplicated or unused and that every key used in the app and the website exists. Non-Latin scripts (Arabic, CJK) also need a font added to egui.
 
 ## Contributing packages
 

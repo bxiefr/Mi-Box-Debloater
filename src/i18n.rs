@@ -1,12 +1,14 @@
-//! UI localization powered by Project Fluent (`.ftl` files in `docs/i18n/`).
+//! UI localization powered by Project Fluent.
 //!
-//! The same files feed the website (`docs/index.html`): `ui-*` messages belong to
-//! the app, `site-*` messages to the site, and site copy can reference app labels
-//! (`{ ui-restore }`) so a renamed button is renamed everywhere.
+//! App strings live in `src/locales/<lang>/*.ftl`, split by screen (`common`,
+//! `debloat`, `restore`, `device`, `remote`, `leftovers`, `log`). The website has
+//! its own files in `docs/i18n/<lang>.ftl` (it is served from `docs/` and cannot
+//! read `src/`); a test keeps the few app labels the site quotes identical.
 //!
-//! Adding a language: drop a new `xx.ftl` next to `en.ftl`/`tr.ftl`, add a
-//! variant to [`Lang`] and register it in [`Lang::all`] / `source()`.
-//! `en.ftl` is the reference, so every key must exist there.
+//! Adding a language: copy `src/locales/en/` and `docs/i18n/en.ftl`, add a
+//! variant to [`Lang`] and register the files below. English is the reference,
+//! so every key must exist there. Adding a section: create the `.ftl` in every
+//! language folder and list it in `EN_FILES` / `TR_FILES`.
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -15,8 +17,22 @@ use fluent_bundle::concurrent::FluentBundle;
 use fluent_bundle::{FluentArgs, FluentResource, FluentValue};
 use unic_langid::LanguageIdentifier;
 
-const EN_FTL: &str = include_str!("../docs/i18n/en.ftl");
-const TR_FTL: &str = include_str!("../docs/i18n/tr.ftl");
+macro_rules! locale_files {
+    ($lang:literal) => {
+        &[
+            include_str!(concat!("locales/", $lang, "/common.ftl")),
+            include_str!(concat!("locales/", $lang, "/debloat.ftl")),
+            include_str!(concat!("locales/", $lang, "/restore.ftl")),
+            include_str!(concat!("locales/", $lang, "/device.ftl")),
+            include_str!(concat!("locales/", $lang, "/remote.ftl")),
+            include_str!(concat!("locales/", $lang, "/leftovers.ftl")),
+            include_str!(concat!("locales/", $lang, "/log.ftl")),
+        ]
+    };
+}
+
+const EN_FILES: &[&str] = locale_files!("en");
+const TR_FILES: &[&str] = locale_files!("tr");
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Lang {
@@ -30,8 +46,8 @@ struct Catalog {
     plain: HashMap<String, &'static str>,
 }
 
-static EN: LazyLock<Catalog> = LazyLock::new(|| build("en", EN_FTL));
-static TR: LazyLock<Catalog> = LazyLock::new(|| build("tr", TR_FTL));
+static EN: LazyLock<Catalog> = LazyLock::new(|| build("en", EN_FILES));
+static TR: LazyLock<Catalog> = LazyLock::new(|| build("tr", TR_FILES));
 
 /// Message ids defined in an `.ftl` source (top-level `id = ...` lines).
 fn message_ids(src: &str) -> Vec<&str> {
@@ -45,20 +61,22 @@ fn message_ids(src: &str) -> Vec<&str> {
         .collect()
 }
 
-fn build(lang: &str, src: &'static str) -> Catalog {
-    let resource = match FluentResource::try_new(src.to_string()) {
-        Ok(r) => r,
-        Err((r, _errors)) => r,
-    };
+fn build(lang: &str, files: &[&'static str]) -> Catalog {
     let id: LanguageIdentifier = lang.parse().expect("valid language id");
     let mut bundle = FluentBundle::new_concurrent(vec![id]);
     // Keep output free of invisible bidi isolation marks around variables.
     bundle.set_use_isolating(false);
-    let _ = bundle.add_resource(resource);
+    for src in files {
+        let resource = match FluentResource::try_new((*src).to_string()) {
+            Ok(r) => r,
+            Err((r, _errors)) => r,
+        };
+        let _ = bundle.add_resource(resource);
+    }
 
     let mut plain = HashMap::new();
-    // Only app strings are pre-formatted; `site-*` messages are for the website.
-    for id in message_ids(src).into_iter().filter(|id| id.starts_with("ui-")) {
+    // Only `ui-*` strings are pre-formatted; other ids (log-*, plurals) go through `tf`.
+    for id in files.iter().flat_map(|src| message_ids(src)).filter(|id| id.starts_with("ui-")) {
         let Some(msg) = bundle.get_message(id) else { continue };
         let Some(pattern) = msg.value() else { continue };
         let mut errors = vec![];
@@ -109,24 +127,74 @@ impl Lang {
 mod tests {
     use super::*;
 
-    fn ids(src: &str) -> Vec<&str> {
-        let mut v = message_ids(src);
+    const SITE_EN: &str = include_str!("../docs/i18n/en.ftl");
+    const SITE_TR: &str = include_str!("../docs/i18n/tr.ftl");
+
+    fn ids_of(files: &[&str]) -> Vec<String> {
+        let mut v: Vec<String> = files.iter().flat_map(|s| message_ids(s)).map(String::from).collect();
         v.sort_unstable();
         v
     }
 
+    fn assert_parses(name: &str, src: &str) {
+        if let Err((_, errors)) = FluentResource::try_new(src.to_string()) {
+            panic!("{name} has syntax errors: {errors:?}");
+        }
+    }
+
     #[test]
     fn ftl_sources_parse_without_errors() {
-        for (name, src) in [("en", EN_FTL), ("tr", TR_FTL)] {
-            if let Err((_, errors)) = FluentResource::try_new(src.to_string()) {
-                panic!("{name}.ftl has syntax errors: {errors:?}");
+        for (lang, files) in [("en", EN_FILES), ("tr", TR_FILES)] {
+            for (i, src) in files.iter().enumerate() {
+                assert_parses(&format!("{lang} locale file #{i}"), src);
+            }
+        }
+        assert_parses("docs/i18n/en.ftl", SITE_EN);
+        assert_parses("docs/i18n/tr.ftl", SITE_TR);
+    }
+
+    #[test]
+    fn no_duplicate_ids_across_files() {
+        for files in [EN_FILES, TR_FILES, &[SITE_EN][..], &[SITE_TR][..]] {
+            let v = ids_of(files);
+            for pair in v.windows(2) {
+                assert_ne!(pair[0], pair[1], "message `{}` is defined twice", pair[0]);
             }
         }
     }
 
     #[test]
     fn languages_have_identical_keys() {
-        assert_eq!(ids(EN_FTL), ids(TR_FTL), "en.ftl and tr.ftl must define the same messages");
+        assert_eq!(ids_of(EN_FILES), ids_of(TR_FILES), "src/locales/en and tr must define the same messages");
+        assert_eq!(ids_of(&[SITE_EN]), ids_of(&[SITE_TR]), "docs/i18n/en.ftl and tr.ftl must define the same messages");
+    }
+
+    #[test]
+    fn site_files_only_hold_site_keys_and_app_files_none() {
+        for id in ids_of(&[SITE_EN]) {
+            assert!(id.starts_with("site-"), "`{id}` in docs/i18n must start with site-");
+        }
+        for id in ids_of(EN_FILES) {
+            assert!(!id.starts_with("site-"), "`{id}` belongs in docs/i18n");
+        }
+    }
+
+    #[test]
+    fn site_refs_match_app_labels() {
+        for lang in [Lang::En, Lang::Tr] {
+            let site = match lang {
+                Lang::En => SITE_EN,
+                Lang::Tr => SITE_TR,
+            };
+            let mut n = 0;
+            for line in site.lines() {
+                let Some((id, value)) = line.split_once(" = ") else { continue };
+                let Some(rest) = id.strip_prefix("site-ref-") else { continue };
+                assert_eq!(lang.t(&format!("ui-{rest}")), value, "{id} drifted from ui-{rest} ({lang:?})");
+                n += 1;
+            }
+            assert!(n >= 5, "expected site-ref messages, found {n}");
+        }
     }
 
     #[test]
@@ -147,25 +215,50 @@ mod tests {
     }
 
     #[test]
+    fn log_messages_format_in_both_languages() {
+        let none = Lang::En.tf("log-profile-loaded", &[("name", "x".into()), ("matched", 4.into()), ("blocked", 0.into())]);
+        let some = Lang::En.tf("log-profile-loaded", &[("name", "x".into()), ("matched", 4.into()), ("blocked", 2.into())]);
+        assert_eq!(none, "Profile loaded: x (4 packages selected)");
+        assert_eq!(some, "Profile loaded: x (4 packages selected, 2 protected skipped)");
+        let tr = Lang::Tr.tf("log-pkg-done", &[("pkg", "a.b".into())]);
+        assert_eq!(tr, "-> a.b  [TAMAM]");
+        assert_eq!(Lang::En.tf("log-packages-found", &[("count", 1.into()), ("user", 0.into())]), "1 package found (0 user apps).");
+    }
+
+    #[test]
     fn every_key_used_in_code_exists() {
-        let main_rs = include_str!("main.rs");
-        let known = message_ids(EN_FTL);
+        let known = ids_of(EN_FILES);
         let mut checked = 0;
-        for call in [".t(\"", ".tf(\"", "(\"ui-"] {
-            for part in main_rs.split(call).skip(1) {
-                let key: &str = part.split('"').next().unwrap_or("");
-                let key = if call == "(\"ui-" { format!("ui-{key}") } else { key.to_string() };
-                assert!(known.contains(&key.as_str()), "key `{key}` used in main.rs is missing from en.ftl");
-                checked += 1;
+        for (file, src) in [("main.rs", include_str!("main.rs")), ("worker.rs", include_str!("worker.rs"))] {
+            for call in [".t(\"", ".tf(\"", "(\"ui-", "\"log-"] {
+                for part in src.split(call).skip(1) {
+                    let k = part.split('"').next().unwrap_or("");
+                    let key = match call {
+                        "(\"ui-" => format!("ui-{k}"),
+                        "\"log-" => format!("log-{k}"),
+                        _ => k.to_string(),
+                    };
+                    assert!(known.contains(&key), "key `{key}` used in {file} is missing from src/locales/en");
+                    checked += 1;
+                }
             }
         }
         assert!(checked > 100, "expected to check many keys, got {checked}");
     }
 
     #[test]
+    fn every_log_and_ui_message_is_used() {
+        let code = format!("{}{}", include_str!("main.rs"), include_str!("worker.rs"));
+        for id in ids_of(EN_FILES) {
+            let needle = if let Some(rest) = id.strip_prefix("ui-") { rest.to_string() } else { id.clone() };
+            assert!(code.contains(&needle), "`{id}` is defined but never used in the code");
+        }
+    }
+
+    #[test]
     fn site_keys_used_in_html_exist() {
         let html = include_str!("../docs/index.html");
-        let known = message_ids(EN_FTL);
+        let known = ids_of(&[SITE_EN]);
         let mut keys: Vec<String> = Vec::new();
         let mut push = |key: &str| {
             if !key.is_empty() && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
@@ -187,18 +280,24 @@ mod tests {
         }
         assert!(keys.len() > 100, "expected many site keys, got {}", keys.len());
         for key in keys {
-            assert!(known.contains(&key.as_str()), "`{key}` is used in docs/index.html but missing from en.ftl");
+            assert!(known.contains(&key), "`{key}` is used in docs/index.html but missing from docs/i18n/en.ftl");
         }
     }
 
     #[test]
     fn site_messages_resolve_in_both_languages() {
-        // References to app labels and variables must format without errors.
-        for lang in [Lang::En, Lang::Tr] {
-            let s = lang.tf("site-pr-count", &[("n", 5.into())]);
-            assert!(s.contains('5'), "{s}");
-            let s = lang.tf("site-term-p", &[]);
-            assert!(!s.contains("{ ui-") && !s.contains("[missing"), "{s}");
+        for (lang, src) in [("en", SITE_EN), ("tr", SITE_TR)] {
+            let catalog = build(lang, &[Box::leak(src.to_string().into_boxed_str())]);
+            let mut args = FluentArgs::new();
+            args.set("n", 5);
+            for id in message_ids(src) {
+                let pattern = catalog.bundle.get_message(id).and_then(|m| m.value()).expect(id);
+                let mut errors = vec![];
+                let text = catalog.bundle.format_pattern(pattern, Some(&args), &mut errors);
+                // Variables like $lic are filled in by the page, so only other errors count.
+                assert!(errors.iter().all(|e| format!("{e:?}").contains("Variable")), "{lang}: `{id}` has errors: {errors:?}");
+                assert!(!text.contains("{ ") && !text.contains("site-ref"), "{lang}: `{id}` left a raw reference: {text}");
+            }
         }
     }
 }

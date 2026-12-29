@@ -1,0 +1,57 @@
+# Log lines written by the worker and the app (tr). Keys start with log-.
+log-adb-not-found = ADB bulunamadı! platform-tools kurup PATH'e ekleyin (ya da exe'nin yanına platform-tools klasörü koyun).
+log-protected-skipped = Korumalı paket atlandı: { $pkg }
+log-profile-loaded = Profil yüklendi: { $name } ({ $matched } paket seçildi{ $blocked ->
+    [0] { "" }
+   *[other] , { $blocked } korumalı atlandı
+})
+log-invalid-ip = Geçersiz IP adresi: { $ip }
+log-connecting = Cihaza bağlanılıyor: { $target }
+log-adb-connect-attempt = adb connect (deneme { $attempt }): { $message }
+log-connected = Bağlantı başarılı!
+log-unauthorized = Cihaz yetkilendirilmemiş: TV ekranındaki hata ayıklama iznini onaylayın.
+log-connect-failed = Bağlantı kurulamadı! IP'yi ve Ağ Hata Ayıklama ayarını kontrol edin.
+log-adb-state = ADB: { $message } [{ $state }]
+log-scanning = Yüklü paketler taranıyor...
+log-package-list-failed = Paket listesi alınamadı.
+log-packages-found = { $count } paket bulundu ({ $user } kullanıcı uygulaması).
+log-dry-run = DENEME MODU: cihazda hiçbir değişiklik yapılmayacak.
+log-freezing = Seçili paketler donduruluyor...
+log-cleaning = Gereksiz paketler temizleniyor...
+log-cancelled = İptal edildi.
+log-pkg-protected = -> { $pkg }  [KORUMALI] atlandı
+log-pkg-dry-freeze = -> { $pkg }  [DENEME] dondurulmadı
+log-pkg-dry-remove = -> { $pkg }  [DENEME] kaldırılmadı
+log-pkg-frozen = -> { $pkg }  [DONDURULDU]
+log-pkg-done = -> { $pkg }  [TAMAM]
+log-pkg-enabled = -> { $pkg }  [AÇILDI]
+log-pkg-failed = -> { $pkg }  [HATA] { $error }
+log-pkg-play-store = -> { $pkg }  [PLAY STORE] Sonradan yüklenmişti, Play Store'dan tekrar kurun
+log-summary-removed = Özet: { $ok } kaldırıldı, { $fail } hata, { $skipped } atlandı.
+log-summary-frozen = Özet: { $ok } donduruldu, { $fail } hata, { $skipped } atlandı.
+log-summary-restored = Özet: { $ok } geri yüklendi, { $fail } hata, { $manual } Play Store'dan kurulmalı.
+log-backup-saved = Yedek kaydedildi: { $path }
+log-backup-failed = Yedek yazılamadı: { $error }
+log-animations = Animasyonlar hızlandırılıyor ({ $scale }x)...
+log-dexopt-running = Dexopt çalışıyor, 10-30 dk sürebilir. Cihazı kapatmayın.
+log-dexopt-timeout = Dexopt süre sınırını aştı; cihazda sürüyor olabilir, yeniden başlatma yapılmayacak.
+log-dexopt-done = Dexopt tamamlandı ({ $time }).
+log-rebooting = Cihaz yeniden başlatılıyor...
+log-completed = İŞLEM TAMAMLANDI!
+log-restore-using = Yedek kullanılıyor: { $path }
+log-restore-read-failed = Yedek okunamadı: { $error }
+log-restore-other-device = Not: yedek başka bir cihaza ait ({ $serial })
+log-restoring-animations = Animasyon ayarları eski haline getiriliyor...
+log-fetching-list = Paket listesi alınıyor...
+log-list-saved = Paket listesi kaydedildi: { $path } ({ $count } paket)
+log-write-failed = Dosya yazılamadı: { $error }
+log-trimming = Önbellek temizleniyor...
+log-trimmed = Önbellek temizlendi!
+log-error = Hata: { $error }
+log-key-error = Tuş hatası ({ $label }): { $error }
+log-text-sent = Metin gönderildi.
+log-text-error = Metin hatası: { $error }
+log-screenshot-taking = Ekran görüntüsü alınıyor...
+log-screenshot-saved = Ekran görüntüsü kaydedildi: { $path } ({ $kb } KB)
+log-screenshot-invalid = Geçersiz ekran görüntüsü verisi döndü.
+log-screenshot-failed = Ekran görüntüsü alınamadı: { $error }

@@ -1902,8 +1902,8 @@ const FALLBACK_PROTECTED = [
 ];
 const FALLBACK_PROTECTED_PREFIXES = ["com.droidlogic"];
 
-/* Metinler docs/i18n/en.ftl ve tr.ftl içinde (Project Fluent). Uygulama ile aynı dosyalar:
-   "ui-*" anahtarları uygulamanın, "site-*" anahtarları bu sitenin metinleridir. */
+/* Site metinleri docs/i18n/en.ftl ve tr.ftl içinde (Project Fluent, "site-*" anahtarları).
+   Uygulama metinleri src/locales/ altında ayrı tutulur. */
 const LANGS = ["en", "tr"];
 const BUNDLES = {};
 async function loadI18n(){

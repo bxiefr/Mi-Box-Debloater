@@ -276,10 +276,10 @@ impl App {
         };
         match &app.adb {
             Some(a) => app.push_log(Level::Dim, format!("ADB: {}", a.path().display())),
-            None => app.push_log(
-                Level::Error,
-                "ADB bulunamadı! platform-tools kurup PATH'e ekleyin (ya da exe'nin yanına platform-tools klasörü koyun). / ADB not found! Install platform-tools and add it to PATH (or put a platform-tools folder next to the exe).",
-            ),
+            None => {
+                let text = app.lang.tf("log-adb-not-found", &[]);
+                app.push_log(Level::Error, text);
+            }
         }
         app
     }
@@ -325,7 +325,7 @@ impl App {
     }
 
     fn reporter(&self, ctx: &egui::Context) -> Reporter {
-        Reporter::new(self.tx.clone(), ctx.clone())
+        Reporter::new(self.tx.clone(), ctx.clone(), self.lang)
     }
 
     fn begin(&mut self, job: JobKind) {
@@ -510,7 +510,8 @@ impl App {
                 continue;
             }
             if is_protected(e.pkg) {
-                self.push_log(Level::Warn, format!("Korumalı paket atlandı / Protected package skipped: {}", e.pkg));
+                let text = self.lang.tf("log-protected-skipped", &[("pkg", e.pkg.into())]);
+                self.push_log(Level::Warn, text);
                 continue;
             }
             packages.push(e.pkg.to_string());
@@ -1255,19 +1256,15 @@ impl App {
                             matched += 1;
                         }
                     }
-                    let extra = if blocked > 0 {
-                        format!(", {blocked} korumalı atlandı")
-                    } else {
-                        String::new()
-                    };
-                    self.push_log(
-                        Level::Ok,
-                        format!(
-                            "{}: {} ({matched} paket seçildi{extra})",
-                            lang.t("ui-profile-loaded"),
-                            prof.name
-                        ),
+                    let text = lang.tf(
+                        "log-profile-loaded",
+                        &[
+                            ("name", prof.name.as_str().into()),
+                            ("matched", matched.into()),
+                            ("blocked", blocked.into()),
+                        ],
                     );
+                    self.push_log(Level::Ok, text);
                 }
                 Err(e) => self.push_log(
                     Level::Error,

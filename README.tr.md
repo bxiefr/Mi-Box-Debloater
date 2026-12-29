@@ -79,7 +79,12 @@ Her şey uygulamayı başlattığın klasöre yazılır: `mibox_backup_*.json`, 
 
 ## Çeviriler
 
-Arayüz metinleri ve site metinleri tek yerde durur: `docs/i18n/en.ftl` ve `docs/i18n/tr.ftl` (Fluent biçimi). `ui-*` mesajları uygulamaya gömülür, `site-*` mesajlarını site yükler, site metinleri `{ ui-restore }` gibi referanslarla uygulama etiketlerini yeniden kullanabilir. Siteyi yerelde denemek için `python3 -m http.server -d docs` çalıştır (sayfa `.ftl` dosyalarını çeker). Bir çeviriyi düzeltmek için `.ftl` dosyasını düzenlemen yeter. Yeni dil eklemek için `en.ftl` dosyasını `xx.ftl` olarak kopyala, değerleri çevir (anahtarlar aynı kalsın), `src/i18n.rs` içindeki `Lang`'a bir seçenek, `src/main.rs`'e bir düğme ve `docs/index.html` içindeki `LANGS` listesine dil kodunu ekle. `cargo test` her dilde aynı anahtarların olduğunu ve uygulama ile sitede kullanılan her anahtarın var olduğunu denetler. Arapça ve CJK (Çince, Japonca, Korece) gibi Latin olmayan yazılar için egui'ye ayrıca yazı tipi eklemek gerekir.
+Çeviriler amaca göre bölünmüştür (Fluent biçimi):
+
+- **Uygulama:** `src/locales/<dil>/*.ftl`, her ekran için bir dosya: `common`, `debloat`, `restore`, `device`, `remote`, `leftovers` ve `log` (canlı günlük satırları). İkili dosyanın içine gömülür.
+- **Site:** `docs/i18n/<dil>.ftl` (`site-*` anahtarları). Site `docs/` klasöründen yayınlandığı için kendi dosyalarını kullanır; sitenin alıntıladığı birkaç uygulama etiketi `site-ref-*` mesajlarındadır ve uygulamadan ayrışırsa test başarısız olur.
+
+Bir çeviriyi düzeltmek için ilgili `.ftl` dosyasını düzenlemen yeter. Yeni dil eklemek için `src/locales/en/` klasörünü ve `docs/i18n/en.ftl` dosyasını kopyala, değerleri çevir (anahtarlar aynı kalsın), `src/i18n.rs` içindeki `Lang`'a bir seçenek (ve dosya listesi), `src/main.rs`'e bir düğme ve `docs/index.html` içindeki `LANGS` listesine dil kodunu ekle. Siteyi yerelde denemek için `python3 -m http.server -d docs` çalıştır (sayfa `.ftl` dosyalarını fetch eder). `cargo test` her dilde aynı anahtarların olduğunu, hiçbir mesajın tekrarlanmadığını ya da kullanılmadan kalmadığını ve uygulama ile sitede kullanılan her anahtarın var olduğunu denetler. Arapça ve CJK gibi Latin olmayan yazılar için egui'ye ayrıca font eklemek gerekir.
 
 ## Paket önerisi
 
