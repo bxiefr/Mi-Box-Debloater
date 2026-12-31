@@ -18,15 +18,15 @@
 <br>
 
 <p align="center">
-  <img src="docs/box1.png" alt="Xiaomi Mi Box 1" height="90">
+  <img src="docs/box1.png" alt="Xiaomi Mi Box 1" height="110">
   &nbsp;
-  <img src="docs/box2.png" alt="Xiaomi Mi Box 2" height="90">
+  <img src="docs/box2.png" alt="Xiaomi Mi Box 2" height="110">
   &nbsp;
-  <img src="docs/box3.png" alt="Xiaomi Mi Box 3" height="90">
+  <img src="docs/box3.png" alt="Xiaomi Mi Box 3" height="110">
   &nbsp;
-  <img src="docs/stick1.png" alt="Xiaomi Mi TV Stick 1" height="90">
+  <img src="docs/stick1.png" alt="Xiaomi Mi TV Stick 1" height="110">
   &nbsp;
-  <img src="docs/stick2.png" alt="Xiaomi Mi TV Stick 2" height="90">
+  <img src="docs/stick2.png" alt="Xiaomi Mi TV Stick 2" height="110">
 </p>
 <p align="center"><sub>Representative device images.</sub></p>
 
