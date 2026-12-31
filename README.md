@@ -27,6 +27,8 @@
   <img src="docs/stick1.png" alt="Xiaomi Mi TV Stick 1" height="110">
   &nbsp;
   <img src="docs/stick2.png" alt="Xiaomi Mi TV Stick 2" height="110">
+  &nbsp;
+  <img src="docs/stick3.png" alt="Xiaomi Mi TV Stick 3" height="110">
 </p>
 <p align="center"><sub>Representative device images.</sub></p>
 

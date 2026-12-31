@@ -27,6 +27,8 @@
   <img src="docs/stick1.png" alt="Xiaomi TV Stick 1 (temsili)" height="110">
   &nbsp;&nbsp;
   <img src="docs/stick2.png" alt="Xiaomi TV Stick 2 (temsili)" height="110">
+  &nbsp;
+  <img src="docs/stick3.png" alt="Xiaomi TV Stick 3 (temsili)" height="110">
 </p>
 <p align="center"><sub>Temsili cihaz görselleri.</sub></p>
 
