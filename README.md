@@ -1,6 +1,6 @@
 <div align="center">
 
-<img width="300" height="300" alt="logo" src="https://github.com/user-attachments/assets/df5cbc5c-ae15-4703-9751-b50fcd97082a" />
+<img src="docs/banner.png" alt="Mi Box Debloater: clean up your Xiaomi Mi Box over the network" width="100%">
 
 # Mi Box Debloater
 
