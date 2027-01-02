@@ -1892,6 +1892,7 @@ dependencies = [
  "fluent-bundle",
  "serde",
  "serde_json",
+ "sys-locale",
  "unic-langid",
  "ureq",
  "winresource",

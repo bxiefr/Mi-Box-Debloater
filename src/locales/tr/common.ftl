@@ -18,3 +18,4 @@ ui-scanning-2 = Taranıyor
 ui-select = Seç...
 ui-skipped = ATLANDI
 ui-yes = Evet
+ui-translation-incomplete = { $count } metin henüz çevrilmedi, İngilizce gösteriliyor

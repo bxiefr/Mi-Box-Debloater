@@ -6,6 +6,7 @@ mod data;
 mod i18n;
 mod leftovers;
 mod net;
+mod settings;
 mod updater;
 mod worker;
 
@@ -225,7 +226,7 @@ impl App {
         let mut app = Self {
             adb,
             icon_tex,
-            lang: Lang::Tr,
+            lang: settings::load_lang(),
             tab: Tab::Debloat,
             ip,
             device_label,
@@ -816,12 +817,23 @@ impl App {
                     }
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let (label, next) = match self.lang {
-                        Lang::Tr => ("EN", Lang::En),
-                        Lang::En => ("TR", Lang::Tr),
-                    };
-                    if ui.button(label).clicked() {
-                        self.lang = next;
+                    let current = self.lang;
+                    egui::ComboBox::from_id_salt("lang_picker")
+                        .selected_text(current.native_name())
+                        .show_ui(ui, |ui| {
+                            for lang in Lang::ALL {
+                                if ui.selectable_label(current == lang, lang.native_name()).clicked() {
+                                    self.lang = lang;
+                                }
+                            }
+                        });
+                    if self.lang != current {
+                        settings::save_lang(self.lang);
+                    }
+                    let missing = self.lang.missing();
+                    if missing > 0 {
+                        let note = self.lang.tf("ui-translation-incomplete", &[("count", missing.into())]);
+                        ui.label(RichText::new(note).weak().small());
                     }
                 });
             });

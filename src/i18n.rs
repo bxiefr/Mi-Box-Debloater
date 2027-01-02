@@ -42,12 +42,14 @@ pub enum Lang {
 
 struct Catalog {
     bundle: FluentBundle<FluentResource>,
+    /// How many English messages this language does not define yet (shown in English).
+    missing: usize,
     /// Messages without variables, formatted once and kept for the whole run.
     plain: HashMap<String, &'static str>,
 }
 
-static EN: LazyLock<Catalog> = LazyLock::new(|| build("en", EN_FILES));
-static TR: LazyLock<Catalog> = LazyLock::new(|| build("tr", TR_FILES));
+static EN: LazyLock<Catalog> = LazyLock::new(|| build("en", EN_FILES, EN_FILES));
+static TR: LazyLock<Catalog> = LazyLock::new(|| build("tr", TR_FILES, EN_FILES));
 
 /// Message ids defined in an `.ftl` source (top-level `id = ...` lines).
 fn message_ids(src: &str) -> Vec<&str> {
@@ -61,7 +63,7 @@ fn message_ids(src: &str) -> Vec<&str> {
         .collect()
 }
 
-fn build(lang: &str, files: &[&'static str]) -> Catalog {
+fn build(lang: &str, files: &[&'static str], reference: &[&'static str]) -> Catalog {
     let id: LanguageIdentifier = lang.parse().expect("valid language id");
     let mut bundle = FluentBundle::new_concurrent(vec![id]);
     // Keep output free of invisible bidi isolation marks around variables.
@@ -86,10 +88,52 @@ fn build(lang: &str, files: &[&'static str]) -> Catalog {
             plain.insert(id.to_string(), &*Box::leak(text.into_owned().into_boxed_str()));
         }
     }
-    Catalog { bundle, plain }
+    let missing = reference
+        .iter()
+        .flat_map(|src| message_ids(src))
+        .filter(|id| bundle.get_message(id).is_none())
+        .count();
+    Catalog { bundle, missing, plain }
 }
 
 impl Lang {
+    /// Every language the app ships, in the order shown in the picker.
+    pub const ALL: [Lang; 2] = [Lang::En, Lang::Tr];
+
+    /// Short code stored in the settings file.
+    pub fn code(self) -> &'static str {
+        match self {
+            Lang::En => "en",
+            Lang::Tr => "tr",
+        }
+    }
+
+    /// Name of the language in that language, for the picker.
+    pub fn native_name(self) -> &'static str {
+        match self {
+            Lang::En => "English",
+            Lang::Tr => "Türkçe",
+        }
+    }
+
+    /// Accepts `tr`, `tr-TR`, `tr_TR.UTF-8`, `TR`... and picks the language part.
+    pub fn from_code(code: &str) -> Option<Lang> {
+        let primary = code.split(['-', '_', '.', '@']).next()?.trim().to_ascii_lowercase();
+        Lang::ALL.into_iter().find(|l| l.code() == primary)
+    }
+
+    /// Language of the operating system, English when unknown or unsupported.
+    pub fn detect() -> Lang {
+        sys_locale::get_locales()
+            .find_map(|loc| Lang::from_code(&loc))
+            .unwrap_or(Lang::En)
+    }
+
+    /// Number of messages that are still untranslated (and shown in English).
+    pub fn missing(self) -> usize {
+        self.catalog().missing
+    }
+
     fn catalog(self) -> &'static Catalog {
         match self {
             Lang::En => &EN,
@@ -198,6 +242,33 @@ mod tests {
     }
 
     #[test]
+    fn language_codes_round_trip_and_detect() {
+        for lang in Lang::ALL {
+            assert_eq!(Lang::from_code(lang.code()), Some(lang));
+            assert!(!lang.native_name().is_empty());
+        }
+        assert_eq!(Lang::from_code("tr_TR.UTF-8"), Some(Lang::Tr));
+        assert_eq!(Lang::from_code("EN-us"), Some(Lang::En));
+        assert_eq!(Lang::from_code("xx"), None);
+        assert_eq!(Lang::from_code(""), None);
+        // Whatever the machine uses, detection must return a shipped language.
+        assert!(Lang::ALL.contains(&Lang::detect()));
+    }
+
+    #[test]
+    fn shipped_languages_are_complete_and_partial_ones_fall_back() {
+        for lang in Lang::ALL {
+            assert_eq!(lang.missing(), 0, "{lang:?} misses English messages");
+        }
+        // A community translation that only has some messages.
+        let partial: &'static str = "ui-cancel = Annuler\n";
+        let catalog = build("fr", &[partial], EN_FILES);
+        assert!(catalog.missing > 100, "missing = {}", catalog.missing);
+        assert!(catalog.plain.contains_key("ui-cancel"));
+        assert!(!catalog.plain.contains_key("ui-restore"), "untranslated text must fall through to English");
+    }
+
+    #[test]
     fn plain_messages_resolve() {
         assert_eq!(Lang::En.t("ui-cancel"), "Cancel");
         assert_eq!(Lang::Tr.t("ui-cancel"), "İptal");
@@ -287,7 +358,10 @@ mod tests {
     #[test]
     fn site_messages_resolve_in_both_languages() {
         for (lang, src) in [("en", SITE_EN), ("tr", SITE_TR)] {
-            let catalog = build(lang, &[Box::leak(src.to_string().into_boxed_str())]);
+            let catalog = {
+                let leaked: &'static str = Box::leak(src.to_string().into_boxed_str());
+                build(lang, &[leaked], &[leaked])
+            };
             let mut args = FluentArgs::new();
             args.set("n", 5);
             for id in message_ids(src) {

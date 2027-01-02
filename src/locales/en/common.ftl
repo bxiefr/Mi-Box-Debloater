@@ -18,3 +18,7 @@ ui-scanning-2 = Scanning
 ui-select = Select...
 ui-skipped = SKIPPED
 ui-yes = Yes
+ui-translation-incomplete = { $count ->
+    [one] { $count } text is not translated yet and is shown in English
+   *[other] { $count } texts are not translated yet and are shown in English
+}

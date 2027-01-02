@@ -86,6 +86,8 @@ Her şey uygulamayı başlattığın klasöre yazılır: `mibox_backup_*.json`, 
 - **Uygulama:** `src/locales/<dil>/*.ftl`, her ekran için bir dosya: `common`, `debloat`, `restore`, `device`, `remote`, `leftovers` ve `log` (canlı günlük satırları). İkili dosyanın içine gömülür.
 - **Site:** `docs/i18n/<dil>.ftl` (`site-*` anahtarları). Site `docs/` klasöründen yayınlandığı için kendi dosyalarını kullanır; sitenin alıntıladığı birkaç uygulama etiketi `site-ref-*` mesajlarındadır ve uygulamadan ayrışırsa test başarısız olur.
 
+Uygulama ilk açılışta sistem dilini seçer (desteklenmiyorsa İngilizce) ve elle yaptığın seçimi `mibox_settings.json` içinde hatırlar. Bir çeviride eksik metin varsa onlar İngilizce gösterilir ve uygulama kaç tane olduğunu söyler. Sitedeki paket adları da aynı `.ftl` dosyalarındadır (`site-pkg-*`).
+
 Bir çeviriyi düzeltmek için ilgili `.ftl` dosyasını düzenlemen yeter. Yeni dil eklemek için `src/locales/en/` klasörünü ve `docs/i18n/en.ftl` dosyasını kopyala, değerleri çevir (anahtarlar aynı kalsın), `src/i18n.rs` içindeki `Lang`'a bir seçenek (ve dosya listesi), `src/main.rs`'e bir düğme ve `docs/index.html` içindeki `LANGS` listesine dil kodunu ekle. Siteyi yerelde denemek için `python3 -m http.server -d docs` çalıştır (sayfa `.ftl` dosyalarını fetch eder). `cargo test` her dilde aynı anahtarların olduğunu, hiçbir mesajın tekrarlanmadığını ya da kullanılmadan kalmadığını ve uygulama ile sitede kullanılan her anahtarın var olduğunu denetler. Arapça ve CJK gibi Latin olmayan yazılar için egui'ye ayrıca font eklemek gerekir.
 
 ## Paket önerisi

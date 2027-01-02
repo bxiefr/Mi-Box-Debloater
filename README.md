@@ -86,6 +86,8 @@ Translations are split by purpose (Fluent format):
 - **App:** `src/locales/<lang>/*.ftl`, one file per screen: `common`, `debloat`, `restore`, `device`, `remote`, `leftovers` and `log` (the live log lines). They are compiled into the binary.
 - **Website:** `docs/i18n/<lang>.ftl` (`site-*` keys). The site is served from `docs/`, so it keeps its own files; the few app labels it quotes live in `site-ref-*` messages and a test fails if they drift from the app.
 
+The app picks your system language on first launch (English if it is not supported) and remembers a manual choice in `mibox_settings.json`. If a translation is missing some texts, those fall back to English and the app shows how many. Package names on the site live in the same `.ftl` files (`site-pkg-*`).
+
 To fix a translation, edit the matching `.ftl` file. To add a language, copy `src/locales/en/` and `docs/i18n/en.ftl`, translate the values (keep the keys), add a variant to `Lang` in `src/i18n.rs` (plus its file list), a button entry in `src/main.rs` and the code in `LANGS` in `docs/index.html`. To preview the site locally run `python3 -m http.server -d docs` (the page fetches the `.ftl` files). `cargo test` checks that every language has the same keys, that no message is duplicated or unused and that every key used in the app and the website exists. Non-Latin scripts (Arabic, CJK) also need a font added to egui.
 
 ## Contributing packages

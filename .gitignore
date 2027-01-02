@@ -3,3 +3,4 @@
 mibox_backup_*.json
 mibox_packages_*.txt
 mibox_debloater.ip
+mibox_settings.json
